@@ -1,0 +1,87 @@
+<?php
+/**
+ * Checks that the loaded AI With Me can take the case-studies feature, or says why it cannot. The shape of the
+ * Tasks add-on's src/Plugin.php (boot, start, the contract check), plus a check for core's record of AI writes
+ * (\AIWithMe\Abilities\Writes::wrap, AI With Me 0.4.16 or later), which the drafts are written through.
+ * With a core that can take it, the block, its location taxonomy and the feature register; the consent line is the
+ * one #402 fixed, said after core's "Case studies:" label on the Allow screen.
+ *
+ * @package AIWithMeCaseStudies
+ */
+
+namespace AIWithMeCaseStudies;
+
+defined( 'ABSPATH' ) || exit;
+
+final class Plugin {
+
+	/** The feature contract version the Tasks add-on asks for; this add-on asks for the same. */
+	public const MIN_CORE_CONTRACT = 4;
+
+	public static function boot(): void {
+		add_action( 'plugins_loaded', array( self::class, 'start' ) );
+	}
+
+	/** On plugins_loaded. */
+	public static function start(): void {
+		self::hook( self::problem( self::core_contract(), self::has_writes() ) );
+	}
+
+	/** With no problem, hooks the block, the location taxonomy and the feature; with one, shows it and hooks nothing. */
+	public static function hook( ?string $problem ): void {
+		if ( null === $problem ) {
+			add_action( 'init', array( Block::class, 'register' ) );
+			add_action( 'init', array( Location::class, 'register' ) );
+			add_action( 'wp_after_insert_post', array( Location::class, 'sync' ) );
+			add_action( 'aiwm_register_features', array( self::class, 'register' ) );
+			return;
+		}
+		add_action(
+			'admin_notices',
+			static function () use ( $problem ) {
+				if ( current_user_can( 'activate_plugins' ) ) {
+					printf( '<div class="notice notice-error"><p>%s</p></div>', esc_html( $problem ) );
+				}
+			}
+		);
+	}
+
+	/** @return int|null The feature contract version of the AI With Me that is loaded, or null when it is not. */
+	public static function core_contract(): ?int {
+		return defined( 'AIWithMe\Features::CONTRACT' ) ? \AIWithMe\Features::CONTRACT : null;
+	}
+
+	/** Whether the loaded core has its record of AI writes, through which drafts show under More and can be undone. */
+	public static function has_writes(): bool {
+		return method_exists( '\AIWithMe\Abilities\Writes', 'wrap' );
+	}
+
+	/** What is wrong with a core of this contract version (null: not loaded) and writes record, or null when there is nothing. */
+	public static function problem( ?int $contract, bool $has_writes ): ?string {
+		if ( null === $contract ) {
+			return __( 'AI With Me Case Studies needs AI With Me, which is not active, and has not added its feature. Install and activate AI With Me.', 'ai-with-me-case-studies' );
+		}
+		if ( $contract < self::MIN_CORE_CONTRACT ) {
+			/* translators: %d: a feature contract version. */
+			return sprintf( __( 'AI With Me Case Studies needs an AI With Me with feature contract version %d or later, and has not added its feature. Update AI With Me.', 'ai-with-me-case-studies' ), self::MIN_CORE_CONTRACT );
+		}
+		if ( ! $has_writes ) {
+			return __( 'AI With Me Case Studies needs AI With Me 0.4.16 or later, and has not added its feature. Update AI With Me.', 'ai-with-me-case-studies' );
+		}
+		return null;
+	}
+
+	/** On aiwm_register_features. */
+	public static function register(): void {
+		\AIWithMe\Features::register(
+			array(
+				'id'         => Tools::FEATURE,
+				'contract'   => self::MIN_CORE_CONTRACT,
+				'label'      => __( 'Case studies', 'ai-with-me-case-studies' ),
+				'consent'    => __( 'Let this app write and change video case-study drafts. It never publishes them.', 'ai-with-me-case-studies' ),
+				'tools_file' => dirname( AIWM_CASE_STUDIES_FILE ) . '/tools/case-studies.tools.json',
+				'tools'      => Tools::handlers(),
+			)
+		);
+	}
+}

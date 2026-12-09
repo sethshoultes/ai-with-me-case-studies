@@ -1,0 +1,46 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "ai-with-me-case-studies/video-case-study",
+	"version": "0.1.0",
+	"title": "Video case study",
+	"category": "media",
+	"icon": "video-alt3",
+	"description": "One job told with its video: what happened, what the technician did, and the expert's take.",
+	"keywords": [ "case study", "video", "job" ],
+	"textdomain": "ai-with-me-case-studies",
+	"attributes": {
+		"video": {
+			"type": "object"
+		},
+		"poster": {
+			"type": "integer"
+		},
+		"problem": {
+			"type": "string"
+		},
+		"work": {
+			"type": "string"
+		},
+		"take": {
+			"type": "string"
+		},
+		"writeup": {
+			"type": "string"
+		},
+		"location": {
+			"type": "string"
+		}
+	},
+	"supports": {
+		"html": false,
+		"className": false,
+		"customClassName": false,
+		"multiple": false,
+		"reusable": false
+	},
+	"editorScript": "file:./editor.js",
+	"viewScript": "file:./view.js",
+	"style": "file:./style.css",
+	"render": "file:./render.php"
+}

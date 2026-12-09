@@ -1,0 +1,150 @@
+/*
+ * The "Video case study" layout (direction B): the location as an eyebrow, then a row of the 9:16 video cover
+ * (360px at most) and the parts, stacking below 768px with the video first and full width; the write-up below.
+ * Colours and fonts are the theme's: every preset has a fallback (currentColor, inherit, or a CSS system colour),
+ * so a classic theme without presets still gets a readable block.
+ */
+
+.aiwm-cs {
+	margin-block: var(--wp--preset--spacing--50, 2rem);
+}
+
+.aiwm-cs-eyebrow {
+	margin: 0 0 16px;
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	font-weight: 700;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	color: inherit;
+}
+
+.aiwm-cs-row {
+	display: grid;
+	grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+	gap: 32px 44px;
+	align-items: start;
+}
+
+.aiwm-cs-clip {
+	margin: 0;
+	min-width: 0;
+}
+
+.aiwm-cs-frame {
+	position: relative;
+	aspect-ratio: 9 / 16;
+	border-radius: 18px;
+	overflow: hidden;
+	background: var(--wp--preset--color--contrast, CanvasText);
+}
+
+.aiwm-cs-play {
+	position: absolute;
+	inset: 0;
+	display: block;
+}
+
+.aiwm-cs-poster,
+.aiwm-cs-frame iframe,
+.aiwm-cs-frame video {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	object-fit: cover;
+}
+
+.aiwm-cs-play-icon {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 68px;
+	height: 48px;
+	margin: -24px 0 0 -34px;
+	border-radius: 12px;
+	background: var(--wp--preset--color--contrast, CanvasText);
+	opacity: 0.9;
+	outline: 2px solid var(--wp--preset--color--base, Canvas);
+}
+
+.aiwm-cs-play-icon::after {
+	content: "";
+	position: absolute;
+	left: 27px;
+	top: 14px;
+	border-style: solid;
+	border-width: 10px 0 10px 17px;
+	border-color: transparent transparent transparent var(--wp--preset--color--base, Canvas);
+}
+
+.aiwm-cs-play:hover .aiwm-cs-play-icon,
+.aiwm-cs-play:focus-visible .aiwm-cs-play-icon {
+	opacity: 1;
+}
+
+.aiwm-cs-play:focus-visible {
+	outline: 3px solid var(--wp--preset--color--base, Canvas);
+	outline-offset: -6px;
+}
+
+.aiwm-cs-parts {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	max-width: 640px;
+}
+
+.aiwm-cs-part h2 {
+	margin: 0;
+	font-family: inherit;
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	font-weight: 700;
+	line-height: 1.4;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	color: inherit;
+}
+
+.aiwm-cs-part p {
+	margin: 2px 0 0;
+	line-height: 1.6;
+}
+
+.aiwm-cs-writeup {
+	margin-top: 32px;
+	max-width: 640px;
+}
+
+.aiwm-cs .screen-reader-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.aiwm-cs-edit .components-base-control {
+	margin-bottom: 12px;
+}
+
+.aiwm-cs-edit-title {
+	font-weight: 700;
+}
+
+.aiwm-cs-edit-media {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+@media (max-width: 767px) {
+	.aiwm-cs-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

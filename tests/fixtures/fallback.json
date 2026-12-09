@@ -1,0 +1,178 @@
+{
+	"cases": [
+		{
+			"name": "every field",
+			"attrs": {
+				"video": {
+					"url": "https://www.youtube.com/shorts/AbCdEfGhIjK?si=x"
+				},
+				"location": "Northside",
+				"problem": "A homeowner heard a loud bang, and the door would not open.",
+				"work": "The technician replaced both springs and balanced the door.",
+				"take": "A spring repair is a job for a technician.",
+				"writeup": "The first paragraph of the write-up.\n\nThe second, with a line\nbreak."
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><p class=\"aiwm-cs-location\">Northside</p><h2>What happened</h2><p>A homeowner heard a loud bang, and the door would not open.</p><h2>What the technician did</h2><p>The technician replaced both springs and balanced the door.</p><h2>Expert&apos;s take</h2><p>A spring repair is a job for a technician.</p><p>The first paragraph of the write-up.</p><p>The second, with a line<br>break.</p><p><a href=\"https://www.youtube.com/shorts/AbCdEfGhIjK?si=x\">Watch the video</a></p></div>"
+		},
+		{
+			"name": "markup in every field",
+			"attrs": {
+				"video": {
+					"url": "javascript:alert(1)"
+				},
+				"location": "--><script>alert(1)</script>",
+				"problem": "--> -- <!-- wp:html --><img src=x onerror=alert(1)>",
+				"work": "</div><div class=\"x\">\"quoted\" & 'single'",
+				"take": "<!-- /wp:ai-with-me-case-studies/video-case-study -->",
+				"writeup": "<p>&amp; &lt;b&gt;</p>"
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><p class=\"aiwm-cs-location\">--&gt;&lt;script&gt;alert(1)&lt;/script&gt;</p><h2>What happened</h2><p>--&gt; -- &lt;!-- wp:html --&gt;&lt;img src=x onerror=alert(1)&gt;</p><h2>What the technician did</h2><p>&lt;/div&gt;&lt;div class=&quot;x&quot;&gt;&quot;quoted&quot; &amp; &apos;single&apos;</p><h2>Expert&apos;s take</h2><p>&lt;!-- /wp:ai-with-me-case-studies/video-case-study --&gt;</p><p>&lt;p&gt;&amp; &lt;b&gt;&lt;/p&gt;</p></div>"
+		},
+		{
+			"name": "a Media Library video and one part",
+			"attrs": {
+				"video": {
+					"attachment_id": 7,
+					"url": "https://example.test/wp-content/uploads/2026/12/clip.mp4"
+				},
+				"poster": 8,
+				"problem": "Only the problem is filled."
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><h2>What happened</h2><p>Only the problem is filled.</p><p><a href=\"https://example.test/wp-content/uploads/2026/12/clip.mp4\">Watch the video</a></p></div>"
+		},
+		{
+			"name": "line endings and edges",
+			"attrs": {
+				"video": {
+					"url": "  https://www.youtube.com/watch?v=AbCdEfGhIjK&t=5s  "
+				},
+				"location": " \t Southside \n",
+				"problem": "\r\n\r\nFirst\r\nline.\r\n \r\nSecond paragraph.\r\rThird.\n\n\n",
+				"work": " kept non-breaking spaces ",
+				"take": "Café, 👍, and a tab\there.",
+				"writeup": " \n \t \n "
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><p class=\"aiwm-cs-location\">Southside</p><h2>What happened</h2><p>First<br>line.</p><p>Second paragraph.</p><p>Third.</p><h2>What the technician did</h2><p> kept non-breaking spaces </p><h2>Expert&apos;s take</h2><p>Café, 👍, and a tab\there.</p><p><a href=\"https://www.youtube.com/watch?v=AbCdEfGhIjK&amp;t=5s\">Watch the video</a></p></div>"
+		},
+		{
+			"name": "entities: a bare ampersand and its re-encodings give one fallback",
+			"attrs": {
+				"video": {
+					"url": "https://www.youtube.com/watch?v=AbCdEfGhIjK&t=5s"
+				},
+				"location": "Smith & Sons",
+				"problem": "Smith &amp; Sons",
+				"work": "Smith &amp;amp; Sons",
+				"take": "Smith &amp;amp;amp; Sons"
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><p class=\"aiwm-cs-location\">Smith &amp; Sons</p><h2>What happened</h2><p>Smith &amp; Sons</p><h2>What the technician did</h2><p>Smith &amp; Sons</p><h2>Expert&apos;s take</h2><p>Smith &amp; Sons</p><p><a href=\"https://www.youtube.com/watch?v=AbCdEfGhIjK&amp;t=5s\">Watch the video</a></p></div>"
+		},
+		{
+			"name": "entities: the same link after kses",
+			"attrs": {
+				"video": {
+					"url": "https://www.youtube.com/watch?v=AbCdEfGhIjK&amp;t=5s"
+				},
+				"location": "Smith &amp; Sons"
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><p class=\"aiwm-cs-location\">Smith &amp; Sons</p><p><a href=\"https://www.youtube.com/watch?v=AbCdEfGhIjK&amp;t=5s\">Watch the video</a></p></div>"
+		},
+		{
+			"name": "entities: named, decimal and hex",
+			"attrs": {
+				"video": {
+					"url": "https://youtu.be/AbCdEfGhIjK"
+				},
+				"problem": "&lt;b&gt;bold?&lt;/b&gt; &quot;quoted&quot; &apos;a&apos; &#39;b&#39; &#x27;c&#x27; &#X27;d&#X27;",
+				"work": "a &lt; b &amp;&amp; c &gt; d",
+				"take": "&#128077; &#x1F44D; &copy; &nbsp; &AMP; &amp",
+				"writeup": "Out of range stays: &#0; &#xD800; &#x110000; &#99999999;\n\nA decoded line feed&#10;stays in its paragraph."
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><h2>What happened</h2><p>&lt;b&gt;bold?&lt;/b&gt; &quot;quoted&quot; &apos;a&apos; &apos;b&apos; &apos;c&apos; &apos;d&apos;</p><h2>What the technician did</h2><p>a &lt; b &amp;&amp; c &gt; d</p><h2>Expert&apos;s take</h2><p>👍 👍 &amp;copy; &amp;nbsp; &amp;AMP; &amp;amp</p><p>Out of range stays: &amp;#0; &amp;#xD800; &amp;#x110000; &amp;#99999999;</p><p>A decoded line feed<br>stays in its paragraph.</p><p><a href=\"https://youtu.be/AbCdEfGhIjK\">Watch the video</a></p></div>"
+		},
+		{
+			"name": "nothing but an http link",
+			"attrs": {
+				"video": {
+					"url": "http://www.youtube.com/watch?v=AbCdEfGhIjK"
+				}
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"></div>"
+		},
+		{
+			"name": "empty",
+			"attrs": {},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"></div>"
+		}
+	],
+	"v1": [
+		{
+			"name": "every field",
+			"attrs": {
+				"video": {
+					"url": "https://www.youtube.com/shorts/AbCdEfGhIjK?si=x"
+				},
+				"location": "Northside",
+				"problem": "A homeowner heard a loud bang, and the door would not open.",
+				"work": "The technician replaced both springs and balanced the door.",
+				"take": "A spring repair is a job for a technician.",
+				"writeup": "The first paragraph of the write-up.\n\nThe second, with a line\nbreak."
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><p class=\"aiwm-cs-location\">Northside</p><h2>What happened</h2><p>A homeowner heard a loud bang, and the door would not open.</p><h2>What the technician did</h2><p>The technician replaced both springs and balanced the door.</p><h2>Expert&#039;s take</h2><p>A spring repair is a job for a technician.</p><p>The first paragraph of the write-up.</p><p>The second, with a line<br>break.</p><p><a href=\"https://www.youtube.com/shorts/AbCdEfGhIjK?si=x\">Watch the video</a></p></div>"
+		},
+		{
+			"name": "markup in every field",
+			"attrs": {
+				"video": {
+					"url": "javascript:alert(1)"
+				},
+				"location": "--><script>alert(1)</script>",
+				"problem": "--> -- <!-- wp:html --><img src=x onerror=alert(1)>",
+				"work": "</div><div class=\"x\">\"quoted\" & 'single'",
+				"take": "<!-- /wp:ai-with-me-case-studies/video-case-study -->",
+				"writeup": "<p>&amp; &lt;b&gt;</p>"
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><p class=\"aiwm-cs-location\">--&gt;&lt;script&gt;alert(1)&lt;/script&gt;</p><h2>What happened</h2><p>--&gt; -- &lt;!-- wp:html --&gt;&lt;img src=x onerror=alert(1)&gt;</p><h2>What the technician did</h2><p>&lt;/div&gt;&lt;div class=&quot;x&quot;&gt;&quot;quoted&quot; &amp; &#039;single&#039;</p><h2>Expert&#039;s take</h2><p>&lt;!-- /wp:ai-with-me-case-studies/video-case-study --&gt;</p><p>&lt;p&gt;&amp;amp; &amp;lt;b&amp;gt;&lt;/p&gt;</p></div>"
+		},
+		{
+			"name": "a Media Library video and one part",
+			"attrs": {
+				"video": {
+					"attachment_id": 7,
+					"url": "https://example.test/wp-content/uploads/2026/12/clip.mp4"
+				},
+				"poster": 8,
+				"problem": "Only the problem is filled."
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><h2>What happened</h2><p>Only the problem is filled.</p><p><a href=\"https://example.test/wp-content/uploads/2026/12/clip.mp4\">Watch the video</a></p></div>"
+		},
+		{
+			"name": "line endings and edges",
+			"attrs": {
+				"video": {
+					"url": "  https://www.youtube.com/watch?v=AbCdEfGhIjK&t=5s  "
+				},
+				"location": " \t Southside \n",
+				"problem": "\r\n\r\nFirst\r\nline.\r\n \r\nSecond paragraph.\r\rThird.\n\n\n",
+				"work": " kept non-breaking spaces ",
+				"take": "Café, 👍, and a tab\there.",
+				"writeup": " \n \t \n "
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><p class=\"aiwm-cs-location\">Southside</p><h2>What happened</h2><p>First<br>line.</p><p>Second paragraph.</p><p>Third.</p><h2>What the technician did</h2><p> kept non-breaking spaces </p><h2>Expert&#039;s take</h2><p>Café, 👍, and a tab\there.</p><p><a href=\"https://www.youtube.com/watch?v=AbCdEfGhIjK&amp;t=5s\">Watch the video</a></p></div>"
+		},
+		{
+			"name": "nothing but an http link",
+			"attrs": {
+				"video": {
+					"url": "http://www.youtube.com/watch?v=AbCdEfGhIjK"
+				}
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"></div>"
+		},
+		{
+			"name": "empty",
+			"attrs": {},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"></div>"
+		}
+	]
+}
