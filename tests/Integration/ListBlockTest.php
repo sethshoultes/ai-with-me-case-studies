@@ -332,6 +332,12 @@ class ListBlockTest extends WP_UnitTestCase {
 		$this->assertSame( 1, preg_match_all( '/\.aiwm-cs-scroller--row[^{]*\{\s*mask-image/', $row ), 'from 768px the two-up row, whose second card ends on the edge, has no fade' );
 		$this->assertMatchesRegularExpression( '/\.aiwm-cs-scroller--column\.aiwm-cs-scroller--more:not\(:focus-within\) \{\s*mask-image: linear-gradient\(to right,/', $row, "Related's row fades at the cut edge, never with focus inside" );
 		$this->assertStringNotContainsString( ':not(:focus-visible)', $row, 'a focused card link inside the row is never masked' );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-scroller \{[^}]*padding: 6px;\s*margin: -6px;\s*scroll-padding: 6px;/', $row, "the row has room for a focused card's ring, and the cards and snap points stay put" );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-scroller > \.aiwm-cs-items::after \{\s*content: "";\s*flex: 0 0 6px;\s*margin-inline-start: calc\(-1 \* var\(--aiwm-cs-gap\)\);/', $row, "a sideways row ends with a 6px spacer, as its end padding doesn't scroll, so the last card's ring shows" );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-scroller--column > \.aiwm-cs-items::after \{\s*display: none;/', $row, 'a column has no spacer: its end padding scrolls' );
+		$single = (string) file_get_contents( dirname( __DIR__, 2 ) . '/blocks/video-case-study/style.css' );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-single \.aiwm-cs-scroller--column > \.aiwm-cs-items::after \{\s*display: block;/', $single, "Related as a row gets the spacer back" );
+		$this->assertMatchesRegularExpression( '/@container \(min-width: 900px\) \{.*\.aiwm-cs-single \.aiwm-cs-scroller--column > \.aiwm-cs-items::after \{\s*display: none;/s', $single, 'Related as a column has none' );
 	}
 
 	public function test_no_match_renders_nothing(): void {

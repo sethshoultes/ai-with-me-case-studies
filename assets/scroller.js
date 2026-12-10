@@ -1,8 +1,9 @@
 /**
  * Previous and Next buttons for a case-study scroll row. Scrolling itself stays native (the region is focusable and
  * scrolls with arrow keys, a wheel or a swipe); this only adds the two buttons, and only to a row that overflows. One
- * card per press, smooth only when the reader has not asked for reduced motion. The listeners are each button's click
- * and one passive scroll per row, which keeps the buttons' disabled state; nothing else.
+ * card per press, smooth only when the reader has not asked for reduced motion. The listeners are each button's click,
+ * one passive scroll per row, which keeps the buttons' disabled state, and one focusin per row, which brings a card cut
+ * at an edge into view when it takes keyboard focus; nothing else.
  *
  * On load it enhances every row outside a single view (swap.js enhances that one after each swap). Under Node (the
  * tests) the file exports enhance() and does nothing else.
@@ -102,7 +103,39 @@
 		next.addEventListener( 'click', function () {
 			go( 1 );
 		} );
+		// A card that takes keyboard focus while cut at an edge comes into view at its own snap point, at once, so
+		// scroll snapping has nothing to pull back and the row stays put when focus moves on to the buttons.
+		// Read from the card's and the row's boxes on screen, so it holds in a right-to-left row too, where the start
+		// edge is the right one and scrollLeft runs negative; the browser clamps the scroll at the row's ends.
+		function reveal( event ) {
+			var li = event.target.closest ? event.target.closest( 'li' ) : null;
+			if ( ! li || ! region.contains( li ) ) {
+				return;
+			}
+			var card = li.getBoundingClientRect();
+			var row = region.getBoundingClientRect();
+			var style = win.getComputedStyle( region );
+			var pad = function ( side ) {
+				return parseFloat( style[ 'scrollPadding' + side ] ) || 0;
+			};
+			var across = sideways( region );
+			var cut = across ? card.left < row.left || card.right > row.right : card.top < row.top || card.bottom > row.bottom;
+			if ( ! cut ) {
+				return;
+			}
+			var by;
+			if ( ! across ) {
+				by = card.top - row.top - pad( 'Top' );
+			} else if ( 'rtl' === style.direction ) {
+				by = card.right - row.right + pad( 'Right' );
+			} else {
+				by = card.left - row.left - pad( 'Left' );
+			}
+			region.scrollBy( { left: across ? by : 0, top: across ? 0 : by, behavior: 'instant' } );
+		}
+
 		region.addEventListener( 'scroll', update, { passive: true } );
+		region.addEventListener( 'focusin', reveal );
 		update();
 	}
 

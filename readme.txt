@@ -5,7 +5,7 @@ Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
 Requires Plugins: ai-with-me
-Stable tag: 0.2.1
+Stable tag: 0.2.2
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,10 @@ Case Studies is an add-on for AI With Me. It lets an AI app you connect draft a 
 The add-on writes drafts only. It never publishes a post.
 
 == Changelog ==
+
+= 0.2.2 =
+* With the keyboard, a job card that is cut off at the edge of its row scrolls fully into view when it takes focus, and the row stays still when focus moves on to Previous and Next.
+* A focused card's outline shows in full.
 
 = 0.2.1 =
 * Case studies now gets its updates through AI With Me, like the other add-ons. A site on 0.1.0 or 0.2.0 installs 0.2.1 once by hand; after that, updates arrive on their own.

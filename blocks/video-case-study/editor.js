@@ -112,7 +112,7 @@
 		return build( attrs, escape );
 	}
 
-	// Version 1's save() markup (Task 2's first escape, not entity-idempotent), for the deprecation below.
+	// Version 1's save() markup (its first escape, not entity-idempotent), for the deprecation below.
 	function fallbackV1( attrs ) {
 		return build( attrs, escapeV1 );
 	}

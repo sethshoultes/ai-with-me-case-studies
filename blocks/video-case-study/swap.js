@@ -54,7 +54,7 @@
 		return text.replace( /\s+/g, ' ' ).trim();
 	}
 
-	// Decision 6: only where the single view is the content's one element and nothing else on the page belongs to the post, and
+	// Only where the single view is the content's one element and nothing else on the page belongs to the post, and
 	// only with a REST address, which the server leaves out on a classic theme.
 	function safe() {
 		var wrapper = view();

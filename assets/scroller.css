@@ -17,13 +17,25 @@
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
 	scroll-snap-type: x mandatory;
-	scroll-padding-inline: 0;
+	/* Room inside the row for a focused card's ring (3px plus a 2px offset), which the row's overflow would otherwise
+	   clip; the negative margin keeps the cards where they were, and the scroll padding keeps the snap points there. */
+	padding: 6px;
+	margin: -6px;
+	scroll-padding: 6px;
 	border-radius: 4px;
 }
 
 .aiwm-cs-scroller > .aiwm-cs-items {
 	display: flex;
 	gap: var(--aiwm-cs-gap);
+}
+
+/* A sideways row's end padding isn't part of what scrolls, so the last card would sit on the edge with its ring cut;
+   this spacer gives it the same 6px as the first card (the negative margin takes back the gap). Off in a column. */
+.aiwm-cs-scroller > .aiwm-cs-items::after {
+	content: "";
+	flex: 0 0 6px;
+	margin-inline-start: calc(-1 * var(--aiwm-cs-gap));
 }
 
 .aiwm-cs-scroller > .aiwm-cs-items > li {
@@ -76,6 +88,10 @@
 
 	.aiwm-cs-scroller--column > .aiwm-cs-items {
 		flex-direction: column;
+	}
+
+	.aiwm-cs-scroller--column > .aiwm-cs-items::after {
+		display: none;
 	}
 
 	.aiwm-cs-scroller--column > .aiwm-cs-items > li {

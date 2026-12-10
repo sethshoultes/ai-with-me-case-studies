@@ -1,6 +1,6 @@
 <?php
 /**
- * The case-study card and the scroll row that holds cards, shared by the list block and (from Task 3) Related, plus
+ * The case-study card and the scroll row that holds cards, shared by the list block and Related, plus
  * the one sanitiser every 0.2.0 render passes through. A card's cover and title are real links, so the list works with
  * JavaScript off; the cover is 0.1.0's click-to-load link, so nothing loads from YouTube before a click.
  *

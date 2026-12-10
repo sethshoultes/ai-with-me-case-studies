@@ -166,7 +166,7 @@ final class Block {
 	}
 
 	/**
-	 * Single mode (Decision 2): the queried single post's own block, attributes equal to its content's own once both
+	 * Single mode: the queried single post's own block, attributes equal to its content's own once both
 	 * have been through the same prepare step, and no single view yet this request. A second block, a Query Loop of the
 	 * same post, or a synced pattern gets the plain layout.
 	 */
@@ -178,7 +178,7 @@ final class Block {
 		$own  = $post instanceof \WP_Post ? self::attrs_of( $post ) : null;
 		$type = \WP_Block_Type_Registry::get_instance()->get_registered( self::NAME );
 		// Both sides through prepare_attributes_for_render(), so a wrongly typed or `metadata` attribute doesn't differ.
-		// Loose on purpose (Decision 2): key order and int-or-float spellings of one value are the same attributes.
+		// Loose on purpose: key order and int-or-float spellings of one value are the same attributes.
 		return null !== $own && null !== $type && $attrs == $type->prepare_attributes_for_render( $own ); // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual
 	}
 
