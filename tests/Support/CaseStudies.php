@@ -37,4 +37,16 @@ trait Aiwm_Case_Studies_Case_Studies {
 			)
 		);
 	}
+
+	/** Runs $fn with $theme active (the test suite's own theme is classic), and puts the old one back. */
+	private function in_theme( string $theme, callable $fn ): string {
+		$was = get_stylesheet();
+		switch_theme( $theme );
+		try {
+			$this->assertSame( 'twentytwentyone' !== $theme, wp_is_block_theme(), $theme . ' is the kind of theme the test needs' );
+			return $fn();
+		} finally {
+			switch_theme( $was );
+		}
+	}
 }

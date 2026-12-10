@@ -49,6 +49,7 @@
 .aiwm-cs-card {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
+	align-content: start; /* A tall card keeps its parts at the top, so town labels line up across the row. */
 	gap: 20px;
 	height: 100%;
 	box-sizing: border-box;

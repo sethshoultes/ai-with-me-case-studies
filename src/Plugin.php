@@ -4,7 +4,7 @@
  * Tasks add-on's src/Plugin.php (boot, start, the contract check), plus a check for core's record of AI writes
  * (\AIWithMe\Abilities\Writes::wrap, AI With Me 0.4.16 or later), which the drafts are written through.
  * With a core that can take it, the block, its location taxonomy and the feature register; the consent line is the
- * one #402 fixed, said after core's "Case studies:" label on the Allow screen.
+ * one said after core's "Case studies:" label on the Allow screen.
  *
  * @package AIWithMeCaseStudies
  */
@@ -24,7 +24,19 @@ final class Plugin {
 
 	/** On plugins_loaded. */
 	public static function start(): void {
+		self::register_updates();
 		self::hook( self::problem( self::core_contract(), self::has_writes() ) );
+	}
+
+	/**
+	 * Joins core's signed update check, as Memory and Agent sign-in do. It does not depend on the feature contract, so a
+	 * site whose core is too old for the feature still gets the update that may fix it. Core 0.1.x has a Checker without
+	 * register_for and the wordpress.org build has none, so both are guarded; a refusal needs no message.
+	 */
+	private static function register_updates(): void {
+		if ( class_exists( '\AIWithMe\Updates\Checker' ) && method_exists( '\AIWithMe\Updates\Checker', 'register_for' ) ) {
+			\AIWithMe\Updates\Checker::register_for( AIWM_CASE_STUDIES_FILE, 'ai-with-me-case-studies', 'https://ai-with-me.com/updates/ai-with-me-case-studies.json' );
+		}
 	}
 
 	/** With no problem, hooks the scroller's assets, the two blocks, the location taxonomy and its upgrade, the case-study query and the feature; with one, shows it and hooks nothing. */
@@ -40,7 +52,7 @@ final class Plugin {
 			add_filter( 'rest_' . Location::TAXONOMY . '_query', array( Location::class, 'rest_query' ), 10, 2 );
 			add_filter( 'rest_prepare_' . Location::TAXONOMY, array( Location::class, 'rest_prepare' ), 10, 2 );
 			add_filter( 'rest_term_search_query', array( Location::class, 'rest_search' ), 10, 2 );
-			add_action( 'parse_tax_query', array( Location::class, 'hide_unused' ) );
+			add_action( 'wp_loaded', array( Location::class, 'forget_archive_rules' ) );
 			add_action( 'wp_after_insert_post', array( Location::class, 'sync' ) );
 			add_filter( 'posts_where', array( Related::class, 'where' ), 10, 2 );
 			add_action( 'clean_post_cache', array( Related::class, 'forget' ), 10, 2 );

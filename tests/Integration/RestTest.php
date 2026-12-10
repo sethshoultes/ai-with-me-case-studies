@@ -98,7 +98,7 @@ class RestTest extends WP_UnitTestCase {
 		$this->make( array() );
 		$this->make( array() ); // Two related items make a scroll region, which is what aria-labelledby is on.
 
-		$html = $this->get( $here )->get_data()['html'];
+		$html = $this->in_theme( 'twentytwentyfive', fn() => $this->get( $here )->get_data()['html'] );
 
 		$this->assertStringContainsString( 'data-aiwm-cs-id="' . $here . '"', $html );
 		$this->assertStringContainsString( 'data-aiwm-cs-rest="' . esc_url( rest_url( 'ai-with-me-case-studies/v1/case-studies/' ) ) . '"', $html );

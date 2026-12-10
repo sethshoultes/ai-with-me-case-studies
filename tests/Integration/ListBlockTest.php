@@ -326,6 +326,12 @@ class ListBlockTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'container-type: inline-size', $css, 'each item is a container' );
 		$this->assertMatchesRegularExpression( '/@container \(min-width: 520px\)\s*\{\s*\.aiwm-cs-card\s*\{\s*grid-template-columns: minmax\(0, 200px\) minmax\(0, 1fr\);/', $css, 'the cover sits beside the text only in a wide card' );
 		$this->assertDoesNotMatchRegularExpression( '/@media \(max-width: 639px\)/', $css, 'no viewport rule decides the card' );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-card \{[^}]*align-content: start;/', $css, 'a tall card keeps its parts at the top, so town labels line up' );
+		$row = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/scroller.css' );
+		$this->assertMatchesRegularExpression( '/@media \(max-width: 767px\) \{\s*\.aiwm-cs-scroller--row\.aiwm-cs-scroller--more:not\(:focus-within\) \{\s*mask-image: linear-gradient\(to right,/', $row, "the list's row fades only below 768px, where a card is cut, and never with focus inside" );
+		$this->assertSame( 1, preg_match_all( '/\.aiwm-cs-scroller--row[^{]*\{\s*mask-image/', $row ), 'from 768px the two-up row, whose second card ends on the edge, has no fade' );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-scroller--column\.aiwm-cs-scroller--more:not\(:focus-within\) \{\s*mask-image: linear-gradient\(to right,/', $row, "Related's row fades at the cut edge, never with focus inside" );
+		$this->assertStringNotContainsString( ':not(:focus-visible)', $row, 'a focused card link inside the row is never masked' );
 	}
 
 	public function test_no_match_renders_nothing(): void {

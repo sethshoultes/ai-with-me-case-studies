@@ -3,7 +3,8 @@
  * The location term follows the block's `location` attribute on a published post on wp_after_insert_post, after any
  * terms the editor sends, comes back with a restored revision, leaves revisions, autosaves and other posts alone, and
  * is made new only by someone who can manage_categories. A post that is not published, or has a password, has no term, the 0.2.0
- * upgrade detaches the terms 0.1.0 put on drafts once and deletes none, and the public REST term list hides unused terms.
+ * upgrade detaches the terms 0.1.0 put on drafts once and deletes none, the public REST term list hides unused terms,
+ * and there is no front-end location archive: every slug, used or not, answers alike, and 0.2.0's stored rule is flushed.
  *
  * @package AIWithMeCaseStudies
  */
@@ -246,21 +247,28 @@ class LocationTest extends WP_UnitTestCase {
 		$this->assertSame( 200, self::rest_term( $empty )->get_status(), 'an editor sees it' );
 	}
 
-	public function test_a_signed_out_visitor_gets_an_unused_locations_archive_and_feed_exactly_as_a_missing_ones(): void {
+	public function test_there_are_no_public_location_archives_and_no_form_tells_a_location_apart(): void {
 		$this->terms_in_use();
 		$unused = get_term_by( 'name', 'Southside', Location::TAXONOMY )->slug;
 		$used   = get_term_by( 'name', 'Northside', Location::TAXONOMY )->slug;
-		$forms  = array(
+		$tax    = get_taxonomy( Location::TAXONOMY );
+		$this->assertFalse( $tax->publicly_queryable, 'no front-end queries' );
+		$this->assertFalse( $tax->rewrite, 'no pretty archive' );
+		$this->assertFalse( $tax->query_var, 'no ?aiwm_location=' );
+		$this->assertTrue( $tax->show_ui, 'editors still see the terms in wp-admin' );
+		$this->assertFalse( $tax->show_in_nav_menus, 'no menu link to an address that no longer exists' );
+		$this->assertFalse( $tax->show_tagcloud );
+
+		$forms = array(
 			'archive'       => '/?' . Location::TAXONOMY . '=%s',
 			'rss2'          => '/?' . Location::TAXONOMY . '=%s&feed=rss2',
-			'atom'          => '/?' . Location::TAXONOMY . '=%s&feed=atom',
 			'taxonomy+term' => '/?taxonomy=' . Location::TAXONOMY . '&term=%s',
 			'taxonomy feed' => '/?taxonomy=' . Location::TAXONOMY . '&term=%s&feed=rss2',
 			'array'         => '/?' . Location::TAXONOMY . '[]=%s',
-			'array feed'    => '/?' . Location::TAXONOMY . '[]=%s&feed=rss2',
+			'pretty'        => '/case-study-location/%s/',
+			'pretty feed'   => '/case-study-location/%s/feed/',
 		);
-		// What a visitor can learn from the response: found or not, feed or not, which posts, which term, and the title
-		// the page or feed would print.
+		// What a visitor can learn from the response: found or not, feed or not, which posts, which term, and the title.
 		$seen = function ( string $form, string $slug ): array {
 			$this->go_to( home_url( sprintf( $form, $slug ) ) );
 			$term = get_queried_object();
@@ -273,43 +281,47 @@ class LocationTest extends WP_UnitTestCase {
 			);
 		};
 
-		wp_set_current_user( 0 );
-		foreach ( $forms as $kind => $form ) {
-			$this->assertSame( $seen( $form, 'zz-no-such-place' ), $seen( $form, $unused ), "$kind: an unused location answers as a missing one" );
-		}
-		// Values WordPress reads differently from a naive split: ?term= is one slug whole ("south,side" is southside), it sorts the comma pieces before it splits on "+", an array with a nested element joins as "Array",
-		// a space in ?term= becomes a dash ("old town" is old-town), and a tab inside a piece is dropped ("south<TAB>side" is southside). Each is checked as core reads it.
-		wp_insert_term( 'Old Town', Location::TAXONOMY );
-		$as_core = array(
-			'term with a comma'     => array( '/?taxonomy=' . Location::TAXONOMY . '&term=%s', 'south,side', 'no-such,place' ),
-			'term with a space'     => array( '/?taxonomy=' . Location::TAXONOMY . '&term=%s', 'old%20town', 'new%20place' ),
-			'a tab in the list'     => array( '/?' . Location::TAXONOMY . '=%s&feed=rss2', 'south%09side', 'no-such%09place' ),
-			'a tab in an array'     => array( '/?' . Location::TAXONOMY . '[]=%s', 'south%09side', 'no-such%09place' ),
-			'a plus after the sort' => array( '/?' . Location::TAXONOMY . '=%s', '~side%2Bx,south', '~place%2Bx,no-such' ),
-			'nested and scalar'     => array( '/?' . Location::TAXONOMY . '[]=%s&' . Location::TAXONOMY . '[a][]=1', 'southside', 'no-such-place' ),
-			// A mixed list's queried term is its first piece after core's sort, so the missing slug sorts on the same side
-			// of the used one as the unused slug does: eastside before northside, southside after.
-			'mixed, unused first'   => array( '/?' . Location::TAXONOMY . '=%s,' . $used, 'eastside', 'aa-no-such-place' ),
-			'mixed, unused last'    => array( '/?' . Location::TAXONOMY . '=%s,' . $used, 'southside', 'zz-no-such-place' ),
-			'mixed feed, first'     => array( '/?' . Location::TAXONOMY . '=%s,' . $used . '&feed=rss2', 'eastside', 'aa-no-such-place' ),
-			'mixed feed, last'      => array( '/?' . Location::TAXONOMY . '=%s,' . $used . '&feed=rss2', 'southside', 'zz-no-such-place' ),
-		);
-		foreach ( $as_core as $kind => list( $form, $hidden, $missing ) ) {
-			// A nested array element makes WordPress's own request parsing warn "Array to string conversion" for any
-			// slug; in production that is only a warning, so it is set aside here and nothing else is.
-			set_error_handler( static fn( int $no, string $message ): bool => E_WARNING === $no && 'Array to string conversion' === $message );
-			try {
-				$this->assertSame( $seen( $form, $missing ), $seen( $form, $hidden ), "$kind: an unused location answers as a missing one" );
-			} finally {
-				restore_error_handler();
+		$this->set_permalink_structure( '/%postname%/' );
+		foreach ( array( 0, self::factory()->user->create( array( 'role' => 'editor' ) ) ) as $user ) {
+			wp_set_current_user( $user );
+			foreach ( $forms as $kind => $form ) {
+				$missing = $seen( $form, 'zz-no-such-place' );
+				$this->assertSame( $missing, $seen( $form, $unused ), "$kind, user $user: an unused location answers as a missing one" );
+				$this->assertSame( $missing, $seen( $form, $used ), "$kind, user $user: so does a used one: there is no archive" );
+				$this->assertNull( $missing['term'], "$kind: no location is ever the queried object" );
 			}
+			$this->assertTrue( $seen( $forms['pretty'], $used )['404'], 'the old archive address is a 404' );
 		}
-		$this->assertNotSame( $seen( $forms['archive'], 'no-such-place' ), $seen( $forms['archive'], $used ), 'control: a used location is told apart' );
-		$this->assertNotSame( $seen( $forms['rss2'], 'no-such-place' ), $seen( $forms['rss2'], $used ), 'control: a used location has its feed' );
-		$this->assertStringNotContainsString( 'Southside', $seen( $forms['rss2'], $unused )['title'] );
+	}
 
-		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
-		$this->assertNotSame( $seen( $forms['archive'], 'no-such-place' ), $seen( $forms['archive'], $unused ), 'an editor sees it' );
+	public function test_stale_archive_rules_are_flushed_once_on_wp_loaded(): void {
+		$this->assertNotFalse( has_action( 'wp_loaded', array( Location::class, 'forget_archive_rules' ) ) );
+		$writes = 0;
+		$count  = static function ( array $rules ) use ( &$writes ): array {
+			++$writes;
+			return $rules;
+		};
+		add_filter( 'rewrite_rules_array', $count ); // Every rebuild passes through it; a rebuilt-but-equal option would fire no update.
+
+		// A site with no server rewrites stores every key under index.php/, its permalink structure's front.
+		foreach ( array( '/%postname%/' => '', '/index.php/%postname%/' => 'index.php/' ) as $structure => $front ) {
+			$this->set_permalink_structure( $structure );
+			$rules = (array) get_option( 'rewrite_rules' );
+			update_option( 'rewrite_rules', array( $front . 'case-study-location/([^/]+)/?$' => 'index.php?aiwm_location=$matches[1]' ) + $rules );
+			$writes = 0;
+
+			Location::forget_archive_rules();
+
+			$after = array_keys( (array) get_option( 'rewrite_rules' ) );
+			$this->assertGreaterThan( 0, $writes, "$structure: stale rules are rebuilt" );
+			$this->assertNotEmpty( $after, "$structure: the rules were rebuilt" );
+			$this->assertSame( array(), preg_grep( '#(^|/)case-study-location/#', $after ), "$structure: 0.2.0's archive rules are gone" );
+
+			$once = $writes;
+			Location::forget_archive_rules();
+			$this->assertSame( $once, $writes, "$structure: a second load finds clean rules and writes nothing" );
+		}
+		remove_filter( 'rewrite_rules_array', $count );
 	}
 
 	public function test_a_signed_out_term_search_leaves_out_empty_locations_and_nothing_else(): void {

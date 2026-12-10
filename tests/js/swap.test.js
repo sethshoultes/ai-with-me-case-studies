@@ -44,7 +44,7 @@ function setup( options ) {
 	const o = Object.assign( { around: '', beside: '', admin: '', responses: {}, state: null, title: TITLES[ 1 ] + ' | Site' }, options );
 	const html =
 		'<!doctype html><title>' + o.title + '</title><body>' + o.admin + '<article><h1 class="entry-title">' + TITLES[ 1 ] + '</h1>' +
-		'<main id="content">' + view( 1, TITLES[ 1 ] ) + o.beside + '</main>' + o.around + '</article></body>';
+		'<main id="content">' + ( o.classic ? view( 1, TITLES[ 1 ] ).replace( ' data-aiwm-cs-rest="' + REST + '"', '' ) : view( 1, TITLES[ 1 ] ) ) + o.beside + '</main>' + o.around + '</article></body>';
 	const dom = new JSDOM( html, { url: ORIGIN + '/jobs/a/', runScripts: 'dangerously' } );
 	const win = dom.window;
 	const fetches = [];
@@ -104,6 +104,16 @@ test( 'a related click fetches the REST URL for its id', async () => {
 	assert.equal( ctx.fetches.length, 1 );
 	assert.equal( ctx.fetches[ 0 ].url, REST + '2' );
 	assert.deepEqual( ctx.navs, [] );
+} );
+
+test( 'with no REST address (a classic theme) a click is a normal page load, and the row still gets its buttons', async () => {
+	const ctx = setup( { responses: both, classic: true } );
+	assert.equal( ctx.doc.querySelector( '.aiwm-cs-single' ).hasAttribute( 'data-aiwm-cs-rest' ), false );
+	const event = click( ctx.win, link( ctx.doc, 2 ) );
+	await flush();
+	assert.equal( event.defaultPrevented, false, 'the browser follows the link' );
+	assert.equal( ctx.fetches.length, 0 );
+	assert.ok( ctx.doc.querySelector( '.aiwm-cs-related .aiwm-cs-scroller-nav' ), 'Previous and Next are there' );
 } );
 
 test( 'the fetch never sends cookies', async () => {

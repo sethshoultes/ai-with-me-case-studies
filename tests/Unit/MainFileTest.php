@@ -28,7 +28,7 @@ class MainFileTest extends WP_UnitTestCase {
 			array(
 				'name'        => 'AI With Me Case Studies',
 				'description' => 'Lets AI apps draft video case-study blog posts in one template. An add-on for AI With Me.',
-				'version'     => '0.2.0',
+				'version'     => '0.2.1',
 				'wp'          => '6.9',
 				'php'         => '8.1',
 				'requires'    => 'ai-with-me',

@@ -54,10 +54,11 @@
 		return text.replace( /\s+/g, ' ' ).trim();
 	}
 
-	// Decision 6: only where the single view is the content's one element and nothing else on the page belongs to the post.
+	// Decision 6: only where the single view is the content's one element and nothing else on the page belongs to the post, and
+	// only with a REST address, which the server leaves out on a classic theme.
 	function safe() {
 		var wrapper = view();
-		return !! wrapper && wrapper.parentNode.children.length === 1 && ! doc.querySelector( 'input[name="comment_post_ID"]' ) && ! doc.getElementById( 'wp-admin-bar-edit' );
+		return '' !== base && !! wrapper && wrapper.parentNode.children.length === 1 && ! doc.querySelector( 'input[name="comment_post_ID"]' ) && ! doc.getElementById( 'wp-admin-bar-edit' );
 	}
 
 	// The server's html through the DOM parser, with every script element and on* attribute removed, as the single view.

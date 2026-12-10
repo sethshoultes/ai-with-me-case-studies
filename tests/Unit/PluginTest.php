@@ -42,6 +42,24 @@ class PluginTest extends WP_UnitTestCase {
 		$this->assertNull( Plugin::problem( Plugin::core_contract(), Plugin::has_writes() ) );
 	}
 
+	public function test_case_studies_registered_its_update_checker(): void {
+		$this->assertTrue( method_exists( '\AIWithMe\Updates\Checker', 'register_for' ), 'the pinned core has the registration method' );
+		$this->assertSame( 'ai-with-me-case-studies/ai-with-me-case-studies.php', plugin_basename( AIWM_CASE_STUDIES_FILE ) );
+		// Core registers a slug once, so a refusal here means Case Studies already holds it.
+		$this->assertFalse(
+			\AIWithMe\Updates\Checker::register_for( AIWM_CASE_STUDIES_FILE, 'ai-with-me-case-studies', 'https://ai-with-me.com/updates/ai-with-me-case-studies.json' ),
+			'Case Studies registered itself on plugins_loaded'
+		);
+		// What it registered: core keeps the checker private, so it is read as core holds it.
+		$checkers = new \ReflectionProperty( '\AIWithMe\Updates\Checker', 'checkers' );
+		$checkers->setAccessible( true );
+		$ours = $checkers->getValue()['ai-with-me-case-studies'] ?? null;
+		$this->assertNotNull( $ours );
+		$url = new \ReflectionProperty( $ours, 'manifest_url' );
+		$url->setAccessible( true );
+		$this->assertSame( 'https://ai-with-me.com/updates/ai-with-me-case-studies.json', $url->getValue( $ours ), 'the manifest it checks is its own' );
+	}
+
 	public function test_with_the_pinned_core_the_feature_is_registered_and_off(): void {
 		$feature = array_values( array_filter( Features::all(), static fn( $f ) => Tools::FEATURE === $f['id'] ) )[0] ?? null;
 		$this->assertNotNull( $feature, 'the case-studies feature registered' );
@@ -64,6 +82,7 @@ class PluginTest extends WP_UnitTestCase {
 			array( 'init', array( ListBlock::class, 'register' ) ),
 			array( 'init', array( Location::class, 'register' ) ),
 			array( 'admin_init', array( Location::class, 'upgrade_020' ) ),
+			array( 'wp_loaded', array( Location::class, 'forget_archive_rules' ) ),
 			array( 'rest_aiwm_location_query', array( Location::class, 'rest_query' ) ),
 			array( 'rest_prepare_aiwm_location', array( Location::class, 'rest_prepare' ) ),
 			array( 'rest_term_search_query', array( Location::class, 'rest_search' ) ),

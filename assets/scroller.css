@@ -37,6 +37,22 @@
 	outline-offset: 4px;
 }
 
+/*
+ * A card cut at the right edge fades out (mask alpha, not a colour) while there is more, until scroller.js drops the
+ * class at the end: Related's row always, the list's row only below 768px (from there its two cards end on the row's
+ * edge, so nothing is cut). Never while focus is in the row, as a mask would hide the row's ring or a card link's.
+ */
+.aiwm-cs-scroller--column.aiwm-cs-scroller--more:not(:focus-within) {
+	mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+}
+
+@media (max-width: 767px) {
+
+	.aiwm-cs-scroller--row.aiwm-cs-scroller--more:not(:focus-within) {
+		mask-image: linear-gradient(to right, black calc(100% - 32px), transparent);
+	}
+}
+
 @media (prefers-reduced-motion: no-preference) {
 
 	.aiwm-cs-scroller {
