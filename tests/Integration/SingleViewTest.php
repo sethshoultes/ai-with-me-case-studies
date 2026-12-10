@@ -30,7 +30,7 @@ class SingleViewTest extends WP_UnitTestCase {
 		$older = $this->make( array( 'location' => 'Northside' ), array( 'post_date' => '2026-02-01 09:00:00' ) );
 		$other = $this->make( array(), array( 'post_date' => '2026-01-01 09:00:00' ) );
 
-		$html = $this->view( $here );
+		$html = $this->in_theme( 'twentytwentyfive', fn() => $this->view( $here ) );
 
 		$this->assertStringContainsString( 'class="aiwm-cs-single alignwide"', $html );
 		$this->assertStringContainsString( 'data-aiwm-cs-id="' . $here . '"', $html );
@@ -43,8 +43,22 @@ class SingleViewTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-aiwm-cs-id="' . $other . '"', $html );
 		$this->assertSame( 1, substr_count( $html, 'data-aiwm-cs-id="' . $here . '"' ), 'never itself in Related' );
 		$this->assertLessThan( strpos( $html, 'data-aiwm-cs-id="' . $other . '"' ), strpos( $html, 'data-aiwm-cs-id="' . $older . '"' ), 'a shared location first is covered by RelatedTest; here newest first' );
-		$this->assertTrue( wp_script_is( self::SWAP, 'enqueued' ) );
+		$this->assertTrue( wp_script_is( self::SWAP, 'enqueued' ), 'a block theme gets the in-place swap' );
 		$this->assertTrue( wp_script_is( Cards::SCROLLER, 'enqueued' ), 'two related items make a scroll region' );
+	}
+
+	public function test_on_a_classic_theme_related_jobs_are_plain_links_and_no_swap_loads(): void {
+		$here = $this->make( array( 'problem' => 'A homeowner heard a bang.' ) );
+		$this->make( array() );
+		$this->make( array() );
+
+		$html = $this->in_theme( 'twentytwentyone', fn() => $this->view( $here ) );
+
+		$this->assertStringContainsString( '<aside class="aiwm-cs-related">', $html, 'Related still shows' );
+		$this->assertMatchesRegularExpression( '/<a (?=[^>]*class="aiwm-cs-related-item")(?=[^>]*href="http[^"]+")[^>]*>/', $html, 'as real links, in any attribute order (newer WordPress sorts them)' );
+		$this->assertStringNotContainsString( 'data-aiwm-cs-rest', $html, 'a classic theme draws its own title, date and post links outside the block, so no swap: a click is a normal page load' );
+		$this->assertTrue( wp_script_is( self::SWAP, 'enqueued' ), 'swap.js still gives the Related row its buttons' );
+		$this->assertTrue( wp_script_is( Cards::SCROLLER, 'enqueued' ), 'the row still scrolls' );
 	}
 
 	public function test_off_the_single_post_it_matches_the_010_fixture(): void {

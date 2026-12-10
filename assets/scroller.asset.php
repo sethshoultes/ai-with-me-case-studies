@@ -10,5 +10,5 @@ defined( 'ABSPATH' ) || exit;
 
 return array(
 	'dependencies' => array(),
-	'version'      => '0.2.0',
+	'version'      => '0.2.1',
 );

@@ -204,7 +204,7 @@
 	display: grid;
 	grid-template-columns: 64px minmax(0, 1fr);
 	gap: 12px;
-	align-items: center;
+	align-items: start; /* Town labels line up across cards whose titles wrap differently. */
 	box-sizing: border-box;
 	height: 100%;
 	padding: 16px;
@@ -301,7 +301,7 @@
 	}
 
 	/* The column cuts on a card edge, so a bottom fade (mask alpha, not a colour) says there is more, until scroller.js drops the class at the end. */
-	.aiwm-cs-single .aiwm-cs-scroller--column.aiwm-cs-scroller--more {
+	.aiwm-cs-single .aiwm-cs-scroller--column.aiwm-cs-scroller--more:not(:focus-within) {
 		mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent);
 	}
 }

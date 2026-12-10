@@ -205,8 +205,12 @@ final class Block {
 				. Cards::scroller( $label, $items, 'column' ) . '</aside>';
 			wp_enqueue_script( self::SWAP );
 		}
+		// A classic theme draws its own title, breadcrumb, date and post links outside the block, which a swap would leave
+		// on the first job, so there the view carries no REST address: swap.js still gives Related its buttons, and a
+		// click is a normal page load.
+		$rest = wp_is_block_theme() ? '" data-aiwm-cs-rest="' . esc_url( rest_url( 'ai-with-me-case-studies/v1/case-studies/' ) ) : '';
 		return '<div class="aiwm-cs-single alignwide" data-aiwm-cs-id="' . (int) $post_id . '" data-aiwm-cs-title="' . esc_attr( $title )
-			. '" data-aiwm-cs-rest="' . esc_url( rest_url( 'ai-with-me-case-studies/v1/case-studies/' ) ) . '" tabindex="-1" aria-label="' . esc_attr( $title ) . '">'
+			. $rest . '" tabindex="-1" aria-label="' . esc_attr( $title ) . '">'
 			. $pane . $aside . '</div>';
 	}
 

@@ -218,7 +218,7 @@
 		// Newest first. Each holds a save() whose markup a post may still carry; the editor migrates it to save().
 		deprecated: [
 			{
-				// Version 1 (#402 task 2): escape() did not decode entities first, so a value kses re-encoded gave other bytes.
+				// Version 1: escape() did not decode entities first, so a value kses re-encoded gave other bytes.
 				save: function ( props ) {
 					return el( wp.element.RawHTML, null, fallbackV1( props.attributes ) );
 				},

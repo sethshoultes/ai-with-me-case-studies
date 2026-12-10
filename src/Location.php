@@ -26,17 +26,21 @@ final class Location {
 			self::TAXONOMY,
 			'post',
 			array(
-				'labels'            => array(
+				'labels'             => array(
 					'name'          => __( 'Case study locations', 'ai-with-me-case-studies' ),
 					'singular_name' => __( 'Case study location', 'ai-with-me-case-studies' ),
 				),
-				'public'            => true,
-				'hierarchical'      => false,
-				'show_in_rest'      => true,
-				'meta_box_cb'       => false,
-				'show_admin_column' => true,
-				'rewrite'           => array( 'slug' => 'case-study-location' ),
-				'capabilities'      => array(
+				'public'             => true,
+				'publicly_queryable' => false, // No front-end archive or feed: the list block and Related show the jobs.
+				'query_var'          => false,
+				'hierarchical'       => false,
+				'show_in_rest'       => true,
+				'meta_box_cb'        => false,
+				'show_admin_column'  => true,
+				'show_in_nav_menus'  => false, // A menu link would go to an address that no longer exists.
+				'show_tagcloud'      => false,
+				'rewrite'            => false,
+				'capabilities'       => array(
 					'manage_terms' => 'manage_categories',
 					'edit_terms'   => 'manage_categories',
 					'delete_terms' => 'manage_categories',
@@ -164,8 +168,8 @@ final class Location {
 
 	/**
 	 * On rest_prepare_aiwm_location: a term no published post uses answers someone who can't edit_posts exactly as a
-	 * missing id does, so its item route gives nothing away either. The front end is hide_unused()'s; wp-sitemaps
-	 * already leaves empty terms out.
+	 * missing id does, so its item route gives nothing away either. The front end has no location archive at all, and
+	 * wp-sitemaps leaves a taxonomy that isn't publicly queryable out.
 	 *
 	 * @param \WP_REST_Response $response The prepared term.
 	 * @param \WP_Term          $term     The term.
@@ -180,61 +184,17 @@ final class Location {
 	}
 
 	/**
-	 * On parse_tax_query, for anyone who can't edit_posts: in the tax query WordPress has just built, every
-	 * aiwm_location slug whose term no published post uses becomes a slug no term has, and the tax query is rebuilt so
-	 * its queried terms follow. It reads the terms after WordPress's own parsing (its sorting, splitting and joining of
-	 * ?aiwm_location=, ?taxonomy=&term=, arrays and the pretty archive), so it checks exactly what will be looked up.
-	 * Every archive and feed then answers as a missing location does: a draft's location name can't be told from one
-	 * that was never made. WordPress alone would serve an unused term's archive and feed under its name.
-	 *
-	 * @param \WP_Query $query The query whose tax query was just parsed.
+	 * On wp_loaded, after every plugin's rules are registered: 0.2.0 had a public archive at /case-study-location/<slug>/,
+	 * and WordPress keeps its stored rules until something flushes them. While that rule is stored, the old address
+	 * would match and fall through to the home page; with it gone, it is a 404 like any missing address. So when the
+	 * stored rules still hold it (under index.php/ too, on a site with no server rewrites), they are rebuilt, once: after
+	 * that the rule is not there to find. An update by WP-CLI or auto-update never passes admin_init, hence wp_loaded.
 	 */
-	public static function hide_unused( $query ): void {
-		if ( ! $query instanceof \WP_Query || ! $query->tax_query instanceof \WP_Tax_Query || current_user_can( 'edit_posts' ) ) {
-			return;
+	public static function forget_archive_rules(): void {
+		$rules = get_option( 'rewrite_rules' );
+		if ( is_array( $rules ) && array() !== preg_grep( '#(^|/)case-study-location/#', array_keys( $rules ) ) ) {
+			flush_rewrite_rules( false );
 		}
-		$changed = false;
-		$queries = self::swap_clauses( $query->tax_query->queries, $changed );
-		if ( $changed ) {
-			$query->tax_query = new \WP_Tax_Query( $queries );
-		}
-	}
-
-	/** The clauses (nested groups too) with each unused aiwm_location slug swapped; $changed says whether any was. */
-	private static function swap_clauses( array $queries, bool &$changed ): array {
-		foreach ( $queries as $key => $clause ) {
-			if ( ! is_array( $clause ) ) {
-				continue; // The relation.
-			}
-			if ( ! isset( $clause['taxonomy'] ) ) {
-				$queries[ $key ] = self::swap_clauses( $clause, $changed );
-				continue;
-			}
-			if ( self::TAXONOMY !== $clause['taxonomy'] || 'slug' !== ( $clause['field'] ?? '' ) ) {
-				continue;
-			}
-			foreach ( (array) $clause['terms'] as $i => $slug ) {
-				$swapped = is_string( $slug ) ? self::swap( $slug ) : $slug;
-				if ( $swapped !== $slug ) {
-					$queries[ $key ]['terms'][ $i ] = $swapped;
-					$changed                        = true;
-				}
-			}
-		}
-		return $queries;
-	}
-
-	/** One slug, as WordPress will look it up: if its term exists and no published post uses it, a slug no term has. */
-	private static function swap( string $slug ): string {
-		$term = get_term_by( 'slug', $slug, self::TAXONOMY );
-		if ( ! $term instanceof \WP_Term || 0 !== (int) $term->count ) {
-			return $slug;
-		}
-		$missing = 'aiwm-no-such-location';
-		while ( get_term_by( 'slug', $missing, self::TAXONOMY ) ) {
-			$missing .= '-0';
-		}
-		return $missing;
 	}
 
 	/** The one term for this location name, or none. */
