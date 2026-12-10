@@ -196,6 +196,10 @@
 	flex-direction: row;
 }
 
+.aiwm-cs-single .aiwm-cs-scroller--column > .aiwm-cs-items::after {
+	display: block; /* The row's end spacer (scroller.css), back on while Related is a row. */
+}
+
 .aiwm-cs-single .aiwm-cs-scroller--column > .aiwm-cs-items > li {
 	flex: 0 0 min(260px, 85%);
 }
@@ -294,6 +298,10 @@
 
 	.aiwm-cs-single .aiwm-cs-scroller--column > .aiwm-cs-items {
 		flex-direction: column;
+	}
+
+	.aiwm-cs-single .aiwm-cs-scroller--column > .aiwm-cs-items::after {
+		display: none;
 	}
 
 	.aiwm-cs-single .aiwm-cs-scroller--column > .aiwm-cs-items > li {

@@ -9,5 +9,5 @@ defined( 'ABSPATH' ) || exit;
 
 return array(
 	'dependencies' => array( 'aiwm-cs-scroller' ),
-	'version'      => '0.2.1',
+	'version'      => '0.2.2',
 );

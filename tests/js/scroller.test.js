@@ -116,7 +116,7 @@ test( 'enhance twice adds one pair', () => {
 	assert.equal( buttons( doc ).length, 2 );
 } );
 
-test( 'the only listeners are click and one passive scroll', () => {
+test( 'the only listeners are click, one passive scroll and one focusin', () => {
 	const { win, doc, region } = setup();
 	const seen = [];
 	const add = win.EventTarget.prototype.addEventListener;
@@ -127,10 +127,11 @@ test( 'the only listeners are click and one passive scroll', () => {
 	enhance( doc );
 	win.EventTarget.prototype.addEventListener = add;
 
-	assert.deepEqual( seen.map( ( s ) => s.type ).sort(), [ 'click', 'click', 'scroll' ] );
+	assert.deepEqual( seen.map( ( s ) => s.type ).sort(), [ 'click', 'click', 'focusin', 'scroll' ] );
 	const scroll = seen.find( ( s ) => s.type === 'scroll' );
 	assert.equal( scroll.target, region );
 	assert.equal( scroll.opts && scroll.opts.passive, true );
+	assert.equal( seen.find( ( s ) => s.type === 'focusin' ).target, region );
 	seen.filter( ( s ) => s.type === 'click' ).forEach( ( s ) => assert.equal( s.target.tagName, 'BUTTON' ) );
 } );
 
@@ -170,3 +171,76 @@ test( 'the more class is on while there is more to scroll, and off at the end', 
 	enhance( fits.doc );
 	assert.ok( ! fits.region.classList.contains( 'aiwm-cs-scroller--more' ), 'a row that fits never gets it' );
 } );
+
+// Keyboard: three cards with a link each, as the list and Related render them.
+const LINKED =
+	'<h2 id="h">Case studies</h2><div class="aiwm-cs-scroller aiwm-cs-scroller--row" role="region" tabindex="0" aria-labelledby="h">' +
+	'<ul class="aiwm-cs-items"><li><a href="/a/">a</a></li><li><a href="/b/">b</a></li><li><a href="/c/">c</a></li></ul></div>';
+
+function focusCard( win, doc, i ) {
+	const link = doc.querySelectorAll( '.aiwm-cs-items a' )[ i ];
+	link.dispatchEvent( new win.FocusEvent( 'focusin', { bubbles: true } ) );
+}
+
+// Where an element sits on screen; jsdom has no layout, so each test says.
+function box( el, left, right, top, bottom ) {
+	el.getBoundingClientRect = () => ( { left: left, right: right, top: top, bottom: bottom, width: right - left, height: bottom - top } );
+}
+
+// A 600px row on screen at 0 to 600, its three 300px cards at the given left edges.
+function boxes( region, lefts ) {
+	box( region, 0, 600, 0, 200 );
+	region.querySelectorAll( 'li' ).forEach( ( li, i ) => box( li, lefts[ i ], lefts[ i ] + 300, 0, 200 ) );
+}
+
+test( 'a card that gets keyboard focus while cut at the right edge scrolls its start to the row start, instantly', () => {
+	const { win, doc, region, calls } = setup( { html: LINKED } );
+	boxes( region, [ 0, 320, 640 ] );
+	enhance( doc );
+	focusCard( win, doc, 2 ); // 640 to 940: cut; the browser clamps at the row's end
+	assert.deepEqual( calls, [ { left: 640, top: 0, behavior: 'instant' } ], 'instant, so scroll snapping has nothing to pull back' );
+} );
+
+test( 'a card cut at the left edge scrolls back to its start; a card in full view does not move the row', () => {
+	const { win, doc, region, calls } = setup( { html: LINKED } );
+	boxes( region, [ 0, 320, 640 ] );
+	enhance( doc );
+	focusCard( win, doc, 0 ); // 0 to 300, in full view
+	assert.deepEqual( calls, [], 'nothing to do' );
+	boxes( region, [ -400, -80, 240 ] ); // scrolled on by 400
+	focusCard( win, doc, 0 );
+	assert.deepEqual( calls, [ { left: -400, top: 0, behavior: 'instant' } ] );
+} );
+
+test( 'in a right-to-left row the start edge is the right one: a card cut at the left scrolls its right edge to the row start', () => {
+	const { win, doc, region, calls } = setup( { html: LINKED } );
+	region.style.direction = 'rtl';
+	boxes( region, [ 300, -20, -340 ] ); // card 1 at the right, the others running left
+	enhance( doc );
+	focusCard( win, doc, 0 ); // 300 to 600, in full view
+	assert.deepEqual( calls, [], 'a card in view causes no call' );
+	focusCard( win, doc, 2 ); // -340 to -40: off to the left
+	assert.deepEqual( calls, [ { left: -640, top: 0, behavior: 'instant' } ], 'negative: further into the row, as an RTL row scrolls' );
+} );
+
+test( 'focus on the row itself or on a button never moves the row', () => {
+	const { win, doc, region, calls } = setup( { html: LINKED } );
+	boxes( region, [ 0, 320, 640 ] );
+	enhance( doc );
+	region.dispatchEvent( new win.FocusEvent( 'focusin', { bubbles: true } ) );
+	buttons( doc ).forEach( ( b ) => b.dispatchEvent( new win.FocusEvent( 'focusin', { bubbles: true } ) ) );
+	assert.deepEqual( calls, [] );
+} );
+
+test( 'in an up-and-down column a focused card cut at the bottom scrolls its top to the column top', () => {
+	const { win, doc, region, calls } = setup( { html: LINKED.replace( 'aiwm-cs-scroller--row', 'aiwm-cs-scroller--column' ) } );
+	size( region, { scrollWidth: 300, clientWidth: 300, scrollHeight: 700, clientHeight: 400, scrollLeft: 0, scrollTop: 0 } );
+	box( region, 0, 300, 0, 400 );
+	region.querySelectorAll( 'li' ).forEach( ( li, i ) => box( li, 0, 300, i * 240, i * 240 + 220 ) );
+	enhance( doc );
+	focusCard( win, doc, 0 );
+	assert.deepEqual( calls, [], 'the first card is in view' );
+	focusCard( win, doc, 1 ); // 240 to 460 in a 400px column: cut
+	assert.deepEqual( calls, [ { left: 0, top: 240, behavior: 'instant' } ] );
+} );
+
