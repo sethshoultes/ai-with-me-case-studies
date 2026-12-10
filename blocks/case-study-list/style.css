@@ -1,0 +1,127 @@
+/*
+ * The "Case study list" layout (direction A): a kicker, the heading, an intro and a banner, then the cards. A card is
+ * the 9:16 cover (200px at most) beside its title and parts when the card itself is 520px wide or more, and stacked with
+ * the cover first when it is narrower, whatever the screen (each item is its own container). The list renders wide. The cover's own
+ * look comes from the video block's stylesheet, which block.json also lists. Colours and fonts are the theme's: every
+ * preset has a fallback, so a classic theme without presets still gets a readable list.
+ */
+
+.aiwm-cs-list {
+	margin-block: var(--wp--preset--spacing--50, 2rem);
+}
+
+.aiwm-cs-kicker {
+	margin: 0 0 8px;
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	font-weight: 700;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+	color: inherit;
+}
+
+.aiwm-cs-list h2 {
+	margin: 0 0 12px;
+}
+
+.aiwm-cs-intro {
+	margin: 0 0 12px;
+	max-width: 640px;
+	line-height: 1.6;
+}
+
+.aiwm-cs-banner {
+	margin: 0 0 16px;
+	padding: 10px 16px;
+	border-radius: 12px;
+	background: var(--wp--preset--color--contrast, CanvasText);
+	color: var(--wp--preset--color--base, Canvas);
+	font-weight: 600;
+}
+
+.aiwm-cs-list .aiwm-cs-items {
+	margin-top: 22px;
+}
+
+.aiwm-cs-list .aiwm-cs-items > li {
+	container-type: inline-size;
+}
+
+.aiwm-cs-card {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 20px;
+	height: 100%;
+	box-sizing: border-box;
+	padding: 20px 22px;
+	border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+	border-radius: 18px;
+	background: var(--wp--preset--color--base, Canvas);
+}
+
+.aiwm-cs-card .aiwm-cs-eyebrow {
+	margin: 0 0 8px;
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	font-weight: 700;
+	letter-spacing: 0.22em;
+	text-transform: uppercase;
+}
+
+.aiwm-cs-card-title {
+	margin: 0 0 12px;
+	font-size: var(--wp--preset--font-size--large, 1.25rem);
+	line-height: 1.25;
+}
+
+.aiwm-cs-card-title a {
+	color: inherit;
+}
+
+.aiwm-cs-card .aiwm-cs-parts {
+	gap: 8px;
+	margin: 0;
+}
+
+/* Reset fully and with enough weight to beat a classic theme's `.entry-content dd`, so it can't indent or space the parts. */
+.aiwm-cs-list .aiwm-cs-card .aiwm-cs-parts dt {
+	margin: 0;
+	padding: 0;
+	text-indent: 0;
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	font-weight: 700;
+	line-height: 1.35;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.aiwm-cs-list .aiwm-cs-card .aiwm-cs-parts dd {
+	margin: 2px 0 0;
+	padding: 0;
+	text-indent: 0;
+	line-height: 1.5;
+}
+
+.aiwm-cs-list .screen-reader-text {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.aiwm-cs-card .aiwm-cs-clip {
+	max-width: 180px;
+}
+
+@container (min-width: 520px) {
+	.aiwm-cs-card {
+		grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+	}
+
+	.aiwm-cs-card .aiwm-cs-clip {
+		max-width: none;
+	}
+}

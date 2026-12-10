@@ -8,8 +8,11 @@
 
 use AIWithMe\Features;
 use AIWithMeCaseStudies\Block;
+use AIWithMeCaseStudies\Cards;
+use AIWithMeCaseStudies\ListBlock;
 use AIWithMeCaseStudies\Location;
 use AIWithMeCaseStudies\Plugin;
+use AIWithMeCaseStudies\Related;
 use AIWithMeCaseStudies\Tools;
 
 class PluginTest extends WP_UnitTestCase {
@@ -56,9 +59,17 @@ class PluginTest extends WP_UnitTestCase {
 	public function test_a_problem_shows_the_notice_and_hooks_nothing(): void {
 		$hooks = array(
 			array( 'aiwm_register_features', array( Plugin::class, 'register' ) ),
+			array( 'init', array( Cards::class, 'register' ) ),
 			array( 'init', array( Block::class, 'register' ) ),
+			array( 'init', array( ListBlock::class, 'register' ) ),
 			array( 'init', array( Location::class, 'register' ) ),
+			array( 'admin_init', array( Location::class, 'upgrade_020' ) ),
+			array( 'rest_aiwm_location_query', array( Location::class, 'rest_query' ) ),
+			array( 'rest_prepare_aiwm_location', array( Location::class, 'rest_prepare' ) ),
+			array( 'rest_term_search_query', array( Location::class, 'rest_search' ) ),
 			array( 'wp_after_insert_post', array( Location::class, 'sync' ) ),
+			array( 'posts_where', array( Related::class, 'where' ) ),
+			array( 'clean_post_cache', array( Related::class, 'forget' ) ),
 		);
 		foreach ( $hooks as $hook ) {
 			remove_action( $hook[0], $hook[1] );

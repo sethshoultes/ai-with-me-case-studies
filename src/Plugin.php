@@ -27,12 +27,23 @@ final class Plugin {
 		self::hook( self::problem( self::core_contract(), self::has_writes() ) );
 	}
 
-	/** With no problem, hooks the block, the location taxonomy and the feature; with one, shows it and hooks nothing. */
+	/** With no problem, hooks the scroller's assets, the two blocks, the location taxonomy and its upgrade, the case-study query and the feature; with one, shows it and hooks nothing. */
 	public static function hook( ?string $problem ): void {
 		if ( null === $problem ) {
+			add_action( 'init', array( Cards::class, 'register' ) ); // Before the blocks, whose styles list the scroller's.
 			add_action( 'init', array( Block::class, 'register' ) );
+			add_action( 'wp', array( Block::class, 'reset_single' ) );
+			add_action( 'init', array( ListBlock::class, 'register' ) );
+			add_action( 'rest_api_init', array( Rest::class, 'register' ) );
 			add_action( 'init', array( Location::class, 'register' ) );
+			add_action( 'admin_init', array( Location::class, 'upgrade_020' ) );
+			add_filter( 'rest_' . Location::TAXONOMY . '_query', array( Location::class, 'rest_query' ), 10, 2 );
+			add_filter( 'rest_prepare_' . Location::TAXONOMY, array( Location::class, 'rest_prepare' ), 10, 2 );
+			add_filter( 'rest_term_search_query', array( Location::class, 'rest_search' ), 10, 2 );
+			add_action( 'parse_tax_query', array( Location::class, 'hide_unused' ) );
 			add_action( 'wp_after_insert_post', array( Location::class, 'sync' ) );
+			add_filter( 'posts_where', array( Related::class, 'where' ), 10, 2 );
+			add_action( 'clean_post_cache', array( Related::class, 'forget' ), 10, 2 );
 			add_action( 'aiwm_register_features', array( self::class, 'register' ) );
 			return;
 		}
