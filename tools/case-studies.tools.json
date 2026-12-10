@@ -148,9 +148,6 @@
 					},
 					"note": {
 						"type": "string"
-					},
-					"warning": {
-						"type": "string"
 					}
 				}
 			},
@@ -306,9 +303,6 @@
 						"type": "string"
 					},
 					"note": {
-						"type": "string"
-					},
-					"warning": {
 						"type": "string"
 					}
 				}

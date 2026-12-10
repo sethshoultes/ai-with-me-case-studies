@@ -41,9 +41,45 @@ final class Block {
 		'link'    => 'Watch the video',
 	);
 
-	/** On init. */
+	/** The handle of the in-pane swap script, enqueued only by a single view that has Related jobs. */
+	public const SWAP = 'aiwm-cs-swap';
+
+	/** How many related jobs a single view shows. */
+	private const RELATED = 4;
+
+	/** Whether a single view has rendered this request (reset on `wp`). */
+	private static bool $single_done = false;
+
+	/** On init: the swap script's handle (its scroller dependency is registered by Cards::register()), then the block. */
 	public static function register(): void {
-		register_block_type( dirname( AIWM_CASE_STUDIES_FILE ) . '/blocks/video-case-study' );
+		$dir   = dirname( AIWM_CASE_STUDIES_FILE ) . '/blocks/video-case-study';
+		$asset = require $dir . '/swap.asset.php';
+		wp_register_script(
+			self::SWAP,
+			plugin_dir_url( AIWM_CASE_STUDIES_FILE ) . 'blocks/video-case-study/swap.js',
+			$asset['dependencies'],
+			$asset['version'],
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
+		register_block_type( $dir );
+	}
+
+	/** On `wp`: no single view has rendered yet this request. */
+	public static function reset_single(): void {
+		self::$single_done = false;
+	}
+
+	/** The attributes of the post's first top-level case-study block, or null when it has none. */
+	public static function attrs_of( \WP_Post $post ): ?array {
+		foreach ( parse_blocks( $post->post_content ) as $block ) {
+			if ( self::NAME === $block['blockName'] ) {
+				return $block['attrs'];
+			}
+		}
+		return null;
 	}
 
 	/**
@@ -112,20 +148,108 @@ final class Block {
 	}
 
 	/**
-	 * The rendered layout (direction B): the location as an eyebrow, a row of the click-to-load video cover and the
+	 * What the block renders: the single view with its Related jobs column when this is the queried post's own block and
+	 * the first one this request (single_mode()), else 0.1.0's layout (pane()).
+	 *
+	 * @param array $attrs   The block's attributes, as the render file gets them.
+	 * @param int   $post_id The post the block renders for (its `postId` context), 0 when unknown.
+	 */
+	public static function render( array $attrs, int $post_id = 0 ): string {
+		if ( ! self::single_mode( $attrs, $post_id ) ) {
+			return self::pane( $attrs );
+		}
+		$html = self::single( $attrs, $post_id );
+		if ( '' !== $html ) {
+			self::$single_done = true;
+		}
+		return $html;
+	}
+
+	/**
+	 * Single mode (Decision 2): the queried single post's own block, attributes equal to its content's own once both
+	 * have been through the same prepare step, and no single view yet this request. A second block, a Query Loop of the
+	 * same post, or a synced pattern gets the plain layout.
+	 */
+	private static function single_mode( array $attrs, int $post_id ): bool {
+		if ( $post_id < 1 || self::$single_done || ! is_singular( 'post' ) || get_queried_object_id() !== $post_id ) {
+			return false;
+		}
+		$post = get_post( $post_id );
+		$own  = $post instanceof \WP_Post ? self::attrs_of( $post ) : null;
+		$type = \WP_Block_Type_Registry::get_instance()->get_registered( self::NAME );
+		// Both sides through prepare_attributes_for_render(), so a wrongly typed or `metadata` attribute doesn't differ.
+		// Loose on purpose (Decision 2): key order and int-or-float spellings of one value are the same attributes.
+		return null !== $own && null !== $type && $attrs == $type->prepare_attributes_for_render( $own ); // phpcs:ignore Universal.Operators.StrictComparisons.LooseEqual
+	}
+
+	/**
+	 * The single view: the pane (0.1.0's layout) and, when the post has related jobs, an aside with them as a scroll
+	 * region of real links. Related is up to RELATED other case studies a visitor may see (Related::for_post()). Empty
+	 * when the video fails the rules. Escaped here; the render file and single_html() sanitise it again.
+	 */
+	public static function single( array $attrs, int $post_id ): string {
+		$pane = self::pane( $attrs );
+		if ( '' === $pane ) {
+			return '';
+		}
+		$title   = self::display_title( $post_id );
+		$related = Related::for_post( $post_id, self::RELATED );
+		$aside   = '';
+		if ( array() !== $related ) {
+			$label = 'aiwm-cs-related-' . $post_id;
+			$items = array();
+			foreach ( $related as $post ) {
+				$items[] = self::related_item( $post );
+			}
+			$aside = '<aside class="aiwm-cs-related"><h2 id="' . esc_attr( $label ) . '">' . esc_html__( 'Related jobs', 'ai-with-me-case-studies' ) . '</h2>'
+				. Cards::scroller( $label, $items, 'column' ) . '</aside>';
+			wp_enqueue_script( self::SWAP );
+		}
+		return '<div class="aiwm-cs-single alignwide" data-aiwm-cs-id="' . (int) $post_id . '" data-aiwm-cs-title="' . esc_attr( $title )
+			. '" data-aiwm-cs-rest="' . esc_url( rest_url( 'ai-with-me-case-studies/v1/case-studies/' ) ) . '" tabindex="-1" aria-label="' . esc_attr( $title ) . '">'
+			. $pane . $aside . '</div>';
+	}
+
+	/** The single view through the one sanitiser, which the REST answer returns as it is. */
+	public static function single_html( array $attrs, int $post_id ): string {
+		return wp_kses( self::single( $attrs, $post_id ), Cards::allowed_html() );
+	}
+
+	/** One related job: a real link to the post holding its poster if it has one (never YouTube), its location and its title. */
+	private static function related_item( \WP_Post $post ): string {
+		$attrs    = self::attrs_of( $post ) ?? array();
+		$poster   = isset( $attrs['poster'] ) && is_int( $attrs['poster'] ) ? $attrs['poster'] : 0;
+		$image    = '';
+		$location = self::text( $attrs, 'location' );
+		if ( $poster > 0 && 'trash' !== get_post_status( $poster ) && wp_attachment_is_image( $poster ) ) {
+			$image = '<span class="aiwm-cs-related-thumb">' . wp_get_attachment_image(
+				$poster,
+				'medium',
+				false,
+				array(
+					'alt'      => '',
+					'loading'  => 'lazy',
+					'decoding' => 'async',
+				)
+			) . '</span>';
+		}
+		return '<a class="aiwm-cs-related-item" href="' . esc_url( get_permalink( $post ) ) . '" data-aiwm-cs-id="' . (int) $post->ID . '">' . $image
+			. '<span class="aiwm-cs-related-text">'
+			. ( '' !== $location && ! preg_match( '/[\r\n]/', $location ) ? '<span class="aiwm-cs-related-location">' . esc_html( self::decode( $location ) ) . '</span>' : '' )
+			. '<span class="aiwm-cs-related-title">' . esc_html( self::display_title( $post->ID ) ) . '</span></span></a>';
+	}
+
+	/**
+	 * The layout (direction B): the location as an eyebrow, a row of the click-to-load video cover and the
 	 * parts, then the write-up. A video that fails the rules renders nothing; a field that fails its limit is left out
 	 * with its heading. Never a `read_post` check: see Video::ANY_READER.
 	 */
-	public static function render( array $attrs ): string {
+	private static function pane( array $attrs ): string {
 		$video = Video::parse( isset( $attrs['video'] ) && is_array( $attrs['video'] ) ? $attrs['video'] : array(), Video::ANY_READER );
 		if ( null === $video ) {
 			return '';
 		}
-		$headings = array(
-			'problem' => __( 'What happened', 'ai-with-me-case-studies' ),
-			'work'    => __( 'What the technician did', 'ai-with-me-case-studies' ),
-			'take'    => __( 'Expert’s take', 'ai-with-me-case-studies' ),
-		);
+		$headings = self::headings();
 
 		$parts = '';
 		foreach ( self::PARTS as $key ) {
@@ -152,11 +276,36 @@ final class Block {
 		return $html . '</div>';
 	}
 
+	/** The rendered headings of the three parts, translated, keyed as PARTS. The layout and the cards both use them. */
+	public static function headings(): array {
+		return array(
+			'problem' => __( 'What happened', 'ai-with-me-case-studies' ),
+			'work'    => __( 'What the technician did', 'ai-with-me-case-studies' ),
+			'take'    => __( 'Expert’s take', 'ai-with-me-case-studies' ),
+		);
+	}
+
+	/**
+	 * The post's title as the theme shows it, as plain text: the_title's filters (curly quotes, dashes), then no tags and
+	 * no entities. Escape it where it is printed.
+	 */
+	public static function display_title( int $post_id ): string {
+		$post = get_post( $post_id );
+		if ( ! $post instanceof \WP_Post ) {
+			return '';
+		}
+		$title = (string) apply_filters( 'the_title', $post->post_title, $post->ID );
+		return html_entity_decode( wp_strip_all_tags( $title ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+	}
+
 	/**
 	 * The click-to-load cover: a real link to the video (so it leads somewhere with JavaScript off), holding the poster
 	 * image or a plain play card. view.js swaps it for the player on click; nothing loads from YouTube before that.
+	 *
+	 * @param array $video A video Video::parse() accepted.
+	 * @param array $attrs The block's attributes, for the poster.
 	 */
-	private static function cover( array $video, array $attrs ): string {
+	public static function cover( array $video, array $attrs ): string {
 		$href   = 'youtube' === $video['kind'] ? 'https://www.youtube.com/watch?v=' . $video['id'] : $video['url'];
 		$poster = '';
 		$id     = isset( $attrs['poster'] ) && is_int( $attrs['poster'] ) ? $attrs['poster'] : 0;
@@ -179,7 +328,7 @@ final class Block {
 	}
 
 	/** A text attribute trimmed, or '' when it is missing, not a string or over its limit. */
-	private static function text( array $attrs, string $key ): string {
+	public static function text( array $attrs, string $key ): string {
 		$value = isset( $attrs[ $key ] ) && is_string( $attrs[ $key ] ) ? trim( $attrs[ $key ] ) : '';
 		// Counted as text: kses stores "&" as "&amp;", and a field at its limit must not drop for that.
 		return mb_strlen( self::decode( $value ), 'UTF-8' ) <= self::LIMITS[ $key ] ? $value : '';

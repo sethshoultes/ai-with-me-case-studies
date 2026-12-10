@@ -2,7 +2,7 @@
 /**
  * The two tools through their abilities, as core serves them (input schema, permission, then the handler wrapped in
  * core's record of AI writes): a draft lands as one block and is never published, More lists it and Undo trashes it,
- * a failed write leaves no row, a later problem is a warning and never an error, update keeps to untouched drafts,
+ * a failed write leaves no row, the answer has no warning field (a draft gets no location term), update keeps to untouched drafts,
  * and the media checks and the permission check refuse what they must.
  *
  * @package AIWithMeCaseStudies
@@ -57,7 +57,7 @@ class ToolsTest extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
-	public function test_a_draft_lands_as_one_block_with_its_term_and_is_never_published(): void {
+	public function test_a_draft_lands_as_one_block_with_no_term_until_published(): void {
 		$this->connect( $this->editor );
 		$r = self::call_tool( Tools::DRAFT, self::JOB );
 		$this->assertIsArray( $r, self::words_of( $r ) );
@@ -70,9 +70,12 @@ class ToolsTest extends WP_UnitTestCase {
 		$this->assertSame( Block::NAME, $blocks[0]['blockName'] );
 		$this->assertSame( self::STORED_VIDEO, $blocks[0]['attrs']['video'], 'a YouTube link is stored as its plain watch link' );
 		$this->assertSame( 'Northside', $blocks[0]['attrs']['location'] );
-		$this->assertSame( array( 'Northside' ), wp_get_object_terms( $post->ID, Location::TAXONOMY, array( 'fields' => 'names' ) ) );
+		$this->assertSame( array(), wp_get_object_terms( $post->ID, Location::TAXONOMY, array( 'fields' => 'names' ) ), 'no term on a draft' );
 		$this->assertSame( 'draft', $r['status'] );
 		$this->assertFalse( $r['live'] );
+
+		wp_publish_post( $post->ID );
+		$this->assertSame( array( 'Northside' ), wp_get_object_terms( $post->ID, Location::TAXONOMY, array( 'fields' => 'names' ) ), 'the term comes with publishing' );
 	}
 
 	public function test_the_answer_is_cores_reply_and_the_note_with_no_extra_link_fields(): void {
@@ -159,23 +162,6 @@ class ToolsTest extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<a class="aiwm-cs-play" href="https://www.youtube.com/watch?v=AbCdEfGhIjK">', apply_filters( 'the_content', $content ) );
 	}
 
-	public function test_an_existing_location_in_another_case_gets_no_warning(): void {
-		wp_insert_term( 'northside', Location::TAXONOMY );
-		$this->connect( $this->author );
-		$r = self::call_tool( Tools::DRAFT, self::JOB );
-		$this->assertIsArray( $r, self::words_of( $r ) );
-		$this->assertArrayNotHasKey( 'warning', $r, 'the term lookup ignores case, so the check does too' );
-		$this->assertSame( array( 'northside' ), wp_get_object_terms( $r['id'], Location::TAXONOMY, array( 'fields' => 'names' ) ) );
-	}
-
-	public function test_a_location_with_an_ampersand_is_listed_with_no_warning(): void {
-		$this->connect( $this->editor );
-		$r = self::call_tool( Tools::DRAFT, array( 'location' => 'Smith & Sons Park' ) + self::JOB );
-		$this->assertIsArray( $r, self::words_of( $r ) );
-		$this->assertArrayNotHasKey( 'warning', $r );
-		$this->assertCount( 1, wp_get_object_terms( $r['id'], Location::TAXONOMY ) );
-	}
-
 	/**
 	 * Each text part stored exactly as core's kses leaves it, nothing a field tried to add on the page, and the stored
 	 * fallback equal to the one the stored attributes give, which is what the editor's save() compares.
@@ -195,6 +181,30 @@ class ToolsTest extends WP_UnitTestCase {
 		$this->assertStringNotContainsStringIgnoringCase( '<img', $html );
 	}
 
+	public function test_the_answer_has_no_warning_field(): void {
+		$this->connect( $this->author );
+		$r = self::call_tool( Tools::DRAFT, array( 'location' => 'Hillside' ) + self::JOB );
+		$this->assertIsArray( $r, self::words_of( $r ) );
+		$this->assertArrayNotHasKey( 'warning', $r, 'a writer who cannot add a location still gets a plain answer' );
+		$this->assertSame( 'Hillside', self::named_blocks( get_post( $r['id'] )->post_content )[0]['attrs']['location'] );
+
+		$u = self::call_tool(
+			Tools::UPDATE,
+			array(
+				'post_id'  => $r['id'],
+				'location' => 'Smith & Sons Park',
+			)
+		);
+		$this->assertIsArray( $u, self::words_of( $u ) );
+		$this->assertArrayNotHasKey( 'warning', $u );
+
+		$file = json_decode( (string) file_get_contents( __DIR__ . '/../../tools/case-studies.tools.json' ), true );
+		foreach ( $file['tools'] as $tool ) {
+			$this->assertArrayNotHasKey( 'warning', $tool['output_schema']['properties'], $tool['name'] );
+			$this->assertStringNotContainsStringIgnoringCase( 'warning', $tool['description'], $tool['name'] );
+		}
+	}
+
 	public function test_a_failed_insert_is_an_error_and_leaves_no_row(): void {
 		$this->connect( $this->editor );
 		$rows  = self::row_count();
@@ -206,31 +216,6 @@ class ToolsTest extends WP_UnitTestCase {
 		$this->assertSame( 'empty_content', $r->get_error_code(), "wp_insert_post's own error, passed on" );
 		$this->assertSame( $rows, self::row_count() );
 		$this->assertSame( $posts, self::post_count() );
-	}
-
-	public function test_a_failed_term_sync_still_answers_success_with_a_warning_and_undo_works(): void {
-		$this->connect( $this->editor );
-		add_filter( 'pre_insert_term', static fn() => new WP_Error( 'aiwm_test_no_terms', 'No new terms.' ) );
-
-		$r = self::call_tool( Tools::DRAFT, array( 'location' => 'Lakeside' ) + self::JOB );
-		$this->assertIsArray( $r, self::words_of( $r ) );
-		$this->assertArrayHasKey( 'warning', $r );
-		$this->assertStringContainsString( 'The draft is saved', $r['warning'] );
-		$this->assertSame( 'Lakeside', self::named_blocks( get_post( $r['id'] )->post_content )[0]['attrs']['location'] );
-
-		$row = self::row( $r['id'], 'create' );
-		$this->assertNotNull( $row->done_at, 'the record row is done' );
-		$this->assertTrue( Writes::undo( (int) $row->id, $this->editor ) );
-		$this->assertSame( 'trash', get_post_status( $r['id'] ) );
-	}
-
-	public function test_a_writer_who_cannot_add_a_location_gets_the_draft_and_a_warning(): void {
-		$this->connect( $this->author );
-		$r = self::call_tool( Tools::DRAFT, array( 'location' => 'Hillside' ) + self::JOB );
-		$this->assertIsArray( $r, self::words_of( $r ) );
-		$this->assertSame( 'draft', $r['status'] );
-		$this->assertArrayHasKey( 'warning', $r );
-		$this->assertEmpty( term_exists( 'Hillside', Location::TAXONOMY ) );
 	}
 
 	public function test_update_changes_only_what_it_is_given(): void {
@@ -266,14 +251,15 @@ class ToolsTest extends WP_UnitTestCase {
 			)
 		);
 		$this->assertIsArray( $r, self::words_of( $r ) );
-		$this->assertSame( array( 'Southside' ), wp_get_object_terms( $id, Location::TAXONOMY, array( 'fields' => 'names' ) ) );
+		$this->assertSame( 'Southside', self::named_blocks( get_post( $id )->post_content )[0]['attrs']['location'] );
+		$this->assertSame( array(), wp_get_object_terms( $id, Location::TAXONOMY, array( 'fields' => 'names' ) ), 'no term on a draft' );
 
 		$row = self::row( $id, 'edit' );
 		$this->assertNotNull( $row );
 		$this->assertSame( 'undo', Writes::state( $row ) );
 		$this->assertTrue( Writes::undo( (int) $row->id, $this->editor ) );
 		$this->assertSame( 'Northside', self::named_blocks( get_post( $id )->post_content )[0]['attrs']['location'] );
-		$this->assertSame( array( 'Northside' ), wp_get_object_terms( $id, Location::TAXONOMY, array( 'fields' => 'names' ) ) );
+		$this->assertSame( array(), wp_get_object_terms( $id, Location::TAXONOMY, array( 'fields' => 'names' ) ), 'still no term on a draft' );
 	}
 
 	public function test_update_on_a_published_post_is_refused_and_leaves_no_row(): void {

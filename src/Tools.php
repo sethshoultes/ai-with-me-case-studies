@@ -5,8 +5,8 @@
  *
  * Both write through core's record of AI writes (Writes::wrap), so More lists the draft and Undo works. A failed
  * wp_insert_post or wp_update_post is a WP_Error and nothing was written. Once the post is saved, the answer is
- * success: a later problem goes in its own `warning` field, never a WP_Error, which would delete the record row and
- * lose the Undo. The answer is core's Write::reply plus `note`.
+ * success, never a WP_Error, which would delete the record row and lose the Undo. The answer is core's Write::reply
+ * plus `note`. A draft gets no location term (Location::sync), so there is nothing to warn about.
  *
  * @package AIWithMeCaseStudies
  */
@@ -93,7 +93,7 @@ final class Tools {
 		if ( is_wp_error( $id ) ) {
 			return $id;
 		}
-		return self::answer( (int) $id, $attrs );
+		return self::answer( (int) $id );
 	}
 
 	/**
@@ -141,7 +141,7 @@ final class Tools {
 		if ( is_wp_error( $done ) ) {
 			return $done;
 		}
-		return self::answer( $p->ID, $attrs );
+		return self::answer( $p->ID );
 	}
 
 	/**
@@ -240,18 +240,12 @@ final class Tools {
 	}
 
 	/**
-	 * The answer for a saved post: core's Write::reply, the note, and a warning when the location could not be listed.
+	 * The answer for a saved post: core's Write::reply and the note.
 	 *
-	 * @param array<string,mixed> $attrs The block attributes written.
 	 * @return array<string,mixed>
 	 */
-	private static function answer( int $post_id, array $attrs ): array {
-		$out     = Write::reply( get_post( $post_id ) ) + array( 'note' => self::NOTE );
-		$warning = Location::problem( $post_id, isset( $attrs['location'] ) && is_string( $attrs['location'] ) ? $attrs['location'] : '' );
-		if ( null !== $warning ) {
-			$out['warning'] = $warning;
-		}
-		return $out;
+	private static function answer( int $post_id ): array {
+		return Write::reply( get_post( $post_id ) ) + array( 'note' => self::NOTE );
 	}
 
 	private static function invalid( string $words ): WP_Error {

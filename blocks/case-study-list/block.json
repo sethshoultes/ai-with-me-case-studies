@@ -1,0 +1,48 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "ai-with-me-case-studies/case-study-list",
+	"version": "0.2.0",
+	"title": "Case study list",
+	"category": "media",
+	"icon": "excerpt-view",
+	"description": "Your published video case studies as a row of cards, newest first.",
+	"keywords": [ "case study", "video", "jobs" ],
+	"textdomain": "ai-with-me-case-studies",
+	"attributes": {
+		"kicker": {
+			"type": "string",
+			"default": "Real jobs"
+		},
+		"heading": {
+			"type": "string",
+			"default": ""
+		},
+		"intro": {
+			"type": "string"
+		},
+		"banner": {
+			"type": "string"
+		},
+		"location": {
+			"type": "string",
+			"default": ""
+		},
+		"count": {
+			"type": "integer",
+			"default": 6,
+			"minimum": 1,
+			"maximum": 12
+		},
+		"newestFirst": {
+			"type": "boolean",
+			"default": true
+		}
+	},
+	"supports": {
+		"html": false
+	},
+	"editorScript": "file:./editor.js",
+	"style": [ "file:./style.css", "aiwm-cs-scroller", "ai-with-me-case-studies-video-case-study-style" ],
+	"render": "file:./render.php"
+}

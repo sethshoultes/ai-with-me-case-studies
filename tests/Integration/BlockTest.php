@@ -318,11 +318,13 @@ class BlockTest extends WP_UnitTestCase {
 	}
 
 	public function test_every_theme_preset_in_the_stylesheet_has_a_fallback(): void {
-		$css = (string) file_get_contents( self::ROOT . '/blocks/video-case-study/style.css' );
-		$this->assertGreaterThan( 0, preg_match_all( '/var\(--wp--preset--/', $css ) );
-		preg_match_all( '/var\(\s*--wp--preset--[a-z0-9-]+\s*\)/', $css, $bare );
-		$this->assertSame( array(), $bare[0], 'a classic theme has no presets, so each needs a fallback' );
-		$this->assertDoesNotMatchRegularExpression( '/#[0-9a-f]{3,8}\b/i', $css, 'colours come from the theme' );
+		foreach ( array( 'blocks/video-case-study/style.css', 'blocks/case-study-list/style.css', 'assets/scroller.css' ) as $file ) {
+			$css = (string) file_get_contents( self::ROOT . '/' . $file );
+			$this->assertGreaterThan( 0, preg_match_all( '/var\(--wp--preset--/', $css ), $file );
+			preg_match_all( '/var\(\s*--wp--preset--[a-z0-9-]+\s*\)/', $css, $bare );
+			$this->assertSame( array(), $bare[0], "$file: a classic theme has no presets, so each needs a fallback" );
+			$this->assertDoesNotMatchRegularExpression( '/#[0-9a-f]{3,8}\b/i', $css, "$file: colours come from the theme" );
+		}
 		$this->assertStringNotContainsString( 'var(--wp--preset', Block::render( array( 'video' => array( 'url' => self::YOUTUBE ) ) ) );
 	}
 

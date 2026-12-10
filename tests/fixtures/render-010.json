@@ -1,0 +1,212 @@
+{
+    "cases": [
+        {
+            "name": "youtube, no poster, logged out",
+            "attrs": {
+                "video": {
+                    "url": "https://www.youtube.com/shorts/AbCdEfGhIjK?si=x"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph."
+            },
+            "logged_in": false,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"https://www.youtube.com/watch?v=AbCdEfGhIjK\"><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "youtube, no poster, logged in",
+            "attrs": {
+                "video": {
+                    "url": "https://www.youtube.com/shorts/AbCdEfGhIjK?si=x"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph."
+            },
+            "logged_in": true,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"https://www.youtube.com/watch?v=AbCdEfGhIjK\"><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "youtube, poster, logged out",
+            "attrs": {
+                "video": {
+                    "url": "https://www.youtube.com/shorts/AbCdEfGhIjK?si=x"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph.",
+                "poster": "@poster"
+            },
+            "logged_in": false,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"https://www.youtube.com/watch?v=AbCdEfGhIjK\"><img width=\"1\" height=\"1\" src=\"{UPLOADS}/2026/12/job-cover.jpg\" class=\"aiwm-cs-poster\" alt=\"\" loading=\"lazy\" decoding=\"async\" /><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "youtube, poster, logged in",
+            "attrs": {
+                "video": {
+                    "url": "https://www.youtube.com/shorts/AbCdEfGhIjK?si=x"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph.",
+                "poster": "@poster"
+            },
+            "logged_in": true,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"https://www.youtube.com/watch?v=AbCdEfGhIjK\"><img width=\"1\" height=\"1\" src=\"{UPLOADS}/2026/12/job-cover.jpg\" class=\"aiwm-cs-poster\" alt=\"\" loading=\"lazy\" decoding=\"async\" /><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "attachment, no poster, logged out",
+            "attrs": {
+                "video": {
+                    "attachment_id": "@clip"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph."
+            },
+            "logged_in": false,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"{UPLOADS}/2026/12/job.mp4\"><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "attachment, no poster, logged in",
+            "attrs": {
+                "video": {
+                    "attachment_id": "@clip"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph."
+            },
+            "logged_in": true,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"{UPLOADS}/2026/12/job.mp4\"><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "attachment, poster, logged out",
+            "attrs": {
+                "video": {
+                    "attachment_id": "@clip"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph.",
+                "poster": "@poster"
+            },
+            "logged_in": false,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"{UPLOADS}/2026/12/job.mp4\"><img width=\"1\" height=\"1\" src=\"{UPLOADS}/2026/12/job-cover.jpg\" class=\"aiwm-cs-poster\" alt=\"\" loading=\"lazy\" decoding=\"async\" /><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "attachment, poster, logged in",
+            "attrs": {
+                "video": {
+                    "attachment_id": "@clip"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph.",
+                "poster": "@poster"
+            },
+            "logged_in": true,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"{UPLOADS}/2026/12/job.mp4\"><img width=\"1\" height=\"1\" src=\"{UPLOADS}/2026/12/job-cover.jpg\" class=\"aiwm-cs-poster\" alt=\"\" loading=\"lazy\" decoding=\"async\" /><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "upload, no poster, logged out",
+            "attrs": {
+                "video": {
+                    "url": "@uploads/2026/12/job.webm"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph."
+            },
+            "logged_in": false,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"{UPLOADS}/2026/12/job.webm\"><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "upload, no poster, logged in",
+            "attrs": {
+                "video": {
+                    "url": "@uploads/2026/12/job.webm"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph."
+            },
+            "logged_in": true,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"{UPLOADS}/2026/12/job.webm\"><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "upload, poster, logged out",
+            "attrs": {
+                "video": {
+                    "url": "@uploads/2026/12/job.webm"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph.",
+                "poster": "@poster"
+            },
+            "logged_in": false,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"{UPLOADS}/2026/12/job.webm\"><img width=\"1\" height=\"1\" src=\"{UPLOADS}/2026/12/job-cover.jpg\" class=\"aiwm-cs-poster\" alt=\"\" loading=\"lazy\" decoding=\"async\" /><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "upload, poster, logged in",
+            "attrs": {
+                "video": {
+                    "url": "@uploads/2026/12/job.webm"
+                },
+                "location": "Northside",
+                "problem": "A homeowner heard a bang. <script>x</script>",
+                "work": "The technician replaced both springs.\n\nThen balanced the door.",
+                "take": "A spring repair is a technician's job. & more",
+                "writeup": "First paragraph.\n\nSecond paragraph.",
+                "poster": "@poster"
+            },
+            "logged_in": true,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><p class=\"aiwm-cs-eyebrow\">Northside</p><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"{UPLOADS}/2026/12/job.webm\"><img width=\"1\" height=\"1\" src=\"{UPLOADS}/2026/12/job-cover.jpg\" class=\"aiwm-cs-poster\" alt=\"\" loading=\"lazy\" decoding=\"async\" /><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner heard a bang. &lt;script&gt;x&lt;/script&gt;</p>\n</div><div class=\"aiwm-cs-part\"><h2>What the technician did</h2><p>The technician replaced both springs.</p>\n<p>Then balanced the door.</p>\n</div><div class=\"aiwm-cs-part\"><h2>Expert’s take</h2><p>A spring repair is a technician&#039;s job. &amp; more</p>\n</div></div></div><div class=\"aiwm-cs-writeup\"><p>First paragraph.</p>\n<p>Second paragraph.</p>\n</div></div>"
+        },
+        {
+            "name": "youtube, one part only, logged out",
+            "attrs": {
+                "video": {
+                    "url": "https://www.youtube.com/shorts/AbCdEfGhIjK?si=x"
+                },
+                "problem": "A homeowner called."
+            },
+            "logged_in": false,
+            "html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study aiwm-cs\"><div class=\"aiwm-cs-row\"><figure class=\"aiwm-cs-clip\"><div class=\"aiwm-cs-frame\"><a class=\"aiwm-cs-play\" href=\"https://www.youtube.com/watch?v=AbCdEfGhIjK\"><span class=\"aiwm-cs-play-icon\" aria-hidden=\"true\"></span><span class=\"screen-reader-text\">Play the video</span></a></div></figure><div class=\"aiwm-cs-parts\"><div class=\"aiwm-cs-part\"><h2>What happened</h2><p>A homeowner called.</p>\n</div></div></div></div>"
+        },
+        {
+            "name": "a video that fails the rules renders nothing",
+            "attrs": {
+                "video": {
+                    "url": "javascript:alert(1)"
+                },
+                "problem": "A homeowner called."
+            },
+            "logged_in": false,
+            "html": ""
+        }
+    ]
+}

@@ -1,0 +1,96 @@
+/*
+ * The case-study scroll row: a sideways scroll-snap row showing two cards from 768px and one card plus a peek below.
+ * Scrolling is native; the region takes focus (a visible ring) and scrolls with the arrow keys. Smooth scrolling only
+ * for readers who have not asked for reduced motion. The --column variant is Related's column on a wide screen: it
+ * scrolls up and down within its height, and is the same sideways row on a phone. Colours are the theme's, each preset
+ * with a fallback.
+ */
+
+.aiwm-cs-items {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.aiwm-cs-scroller {
+	--aiwm-cs-gap: 18px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scroll-snap-type: x mandatory;
+	scroll-padding-inline: 0;
+	border-radius: 4px;
+}
+
+.aiwm-cs-scroller > .aiwm-cs-items {
+	display: flex;
+	gap: var(--aiwm-cs-gap);
+}
+
+.aiwm-cs-scroller > .aiwm-cs-items > li {
+	flex: 0 0 85%;
+	min-width: 0;
+	scroll-snap-align: start;
+}
+
+.aiwm-cs-scroller:focus-visible {
+	outline: 3px solid var(--wp--preset--color--contrast, CanvasText);
+	outline-offset: 4px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+	.aiwm-cs-scroller {
+		scroll-behavior: smooth;
+	}
+}
+
+@media (min-width: 768px) {
+
+	.aiwm-cs-scroller--row > .aiwm-cs-items > li {
+		flex-basis: calc((100% - var(--aiwm-cs-gap)) / 2);
+	}
+
+	.aiwm-cs-scroller--column {
+		max-height: var(--aiwm-cs-column-height, 80vh);
+		overflow-x: hidden;
+		overflow-y: auto;
+		overscroll-behavior-y: contain;
+		scroll-snap-type: y mandatory;
+	}
+
+	.aiwm-cs-scroller--column > .aiwm-cs-items {
+		flex-direction: column;
+	}
+
+	.aiwm-cs-scroller--column > .aiwm-cs-items > li {
+		flex: 0 0 auto;
+	}
+}
+
+.aiwm-cs-scroller-nav {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+	margin-top: 12px;
+}
+
+.aiwm-cs-scroller-button {
+	padding: 8px 14px;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	background: var(--wp--preset--color--base, Canvas);
+	color: var(--wp--preset--color--contrast, CanvasText);
+	font: inherit;
+	font-size: var(--wp--preset--font-size--small, 0.875rem);
+	cursor: pointer;
+}
+
+.aiwm-cs-scroller-button:disabled {
+	opacity: 0.4;
+	cursor: default;
+}
+
+.aiwm-cs-scroller-button:focus-visible {
+	outline: 3px solid var(--wp--preset--color--contrast, CanvasText);
+	outline-offset: 2px;
+}

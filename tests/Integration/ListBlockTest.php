@@ -1,0 +1,393 @@
+<?php
+/**
+ * The list block, through its render file: the newest (or oldest) case studies as cards, from one location or all,
+ * only those Related::is_case_study() passes, each cover and title a real link, nothing from YouTube, parts shortened,
+ * hostile text as text, and a labelled focusable scroll region (with the scroller's script) only for two cards or more.
+ *
+ * @package AIWithMeCaseStudies
+ */
+
+use AIWithMeCaseStudies\Block;
+use AIWithMeCaseStudies\Cards;
+use AIWithMeCaseStudies\ListBlock;
+use AIWithMeCaseStudies\Related;
+
+class ListBlockTest extends WP_UnitTestCase {
+
+	use Aiwm_Case_Studies_Case_Studies;
+
+	public function set_up(): void {
+		parent::set_up();
+		// Location::sync() makes a new location term only for someone who can manage_categories.
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		wp_dequeue_script( Cards::SCROLLER );
+	}
+
+	public function test_it_renders_n_cards_newest_first(): void {
+		$made = array();
+		for ( $month = 1; $month <= 5; $month++ ) {
+			$made[] = $this->make( array(), array( 'post_date' => sprintf( '2026-%02d-01 09:00:00', $month ) ) );
+		}
+
+		$this->assertSame( self::permalinks( array( $made[4], $made[3], $made[2] ) ), self::links( $this->render( array( 'count' => 3 ) ) ) );
+	}
+
+	public function test_oldest_first_when_newest_first_is_off(): void {
+		$made = array();
+		for ( $month = 1; $month <= 3; $month++ ) {
+			$made[] = $this->make( array(), array( 'post_date' => sprintf( '2026-%02d-01 09:00:00', $month ) ) );
+		}
+
+		$this->assertSame( self::permalinks( $made ), self::links( $this->render( array( 'newestFirst' => false ) ) ) );
+	}
+
+	public function test_it_filters_by_location(): void {
+		$older_north = $this->make( array( 'location' => 'Northside' ), array( 'post_date' => '2026-01-01 09:00:00' ) );
+		$newer_north = $this->make( array( 'location' => 'Northside' ), array( 'post_date' => '2026-03-01 09:00:00' ) );
+		$this->make( array( 'location' => 'Southside' ), array( 'post_date' => '2026-02-01 09:00:00' ) );
+		$this->make( array(), array( 'post_date' => '2026-04-01 09:00:00' ) );
+
+		$this->assertSame( self::permalinks( array( $newer_north, $older_north ) ), self::links( $this->render( array( 'location' => 'northside' ) ) ) );
+		$this->assertSame( 4, count( self::links( $this->render( array( 'location' => '' ) ) ) ), 'no location: all of them' );
+		$this->assertSame( '', trim( $this->render( array( 'location' => 'westside' ) ) ), 'a location with none renders nothing' );
+	}
+
+	public function test_a_loosely_typed_location_still_matches_its_term(): void {
+		$north = $this->make( array( 'location' => 'Northside' ) );
+		$this->make( array( 'location' => 'Southside' ) );
+
+		$this->assertSame( self::permalinks( array( $north ) ), self::links( $this->render( array( 'location' => 'NorthSide ' ) ) ), 'cased and spaced, it is read as the slug' );
+	}
+
+	public function test_the_count_is_held_between_1_and_12(): void {
+		for ( $i = 0; $i < 13; $i++ ) {
+			$this->make( array(), array( 'post_date' => sprintf( '2026-01-%02d 09:00:00', $i + 1 ) ) );
+		}
+
+		// Through the block, WordPress checks count against block.json (1 to 12) and gives the default 6 when it fails.
+		$this->assertCount( 6, self::links( $this->render( array( 'count' => 50 ) ) ), 'the block: over 12 is the default' );
+		$this->assertCount( 6, self::links( $this->render( array( 'count' => 0 ) ) ), 'the block: under 1 is the default' );
+		// Called directly, ListBlock::render() holds count to 1..12 itself.
+		$this->assertCount( 12, self::links( ListBlock::render( array( 'count' => 50 ) ) ), 'direct: over 12 is 12' );
+		$this->assertCount( 1, self::links( ListBlock::render( array( 'count' => 0 ) ) ), 'direct: under 1 is 1' );
+		$this->assertCount( 1, self::links( ListBlock::render( array( 'count' => -5 ) ) ) );
+		$this->assertCount( 6, self::links( ListBlock::render( array( 'count' => '9' ) ) ), 'direct: not an integer is the default 6' );
+	}
+
+	public function test_each_text_attribute_renders_at_its_limit_and_nothing_over_it(): void {
+		$this->make( array() );
+		$where = array(
+			'kicker'  => '//p[@class="aiwm-cs-kicker"]',
+			'heading' => '//h2[not(@class)]',
+			'intro'   => '//p[@class="aiwm-cs-intro"]',
+			'banner'  => '//p[@class="aiwm-cs-banner"]',
+		);
+		foreach ( ListBlock::LIMITS as $key => $limit ) {
+			$at   = str_repeat( 'é', $limit ); // Code points, not bytes: é is two bytes.
+			$over = $at . 'é';
+			$this->assertSame( $at, self::element( $this->render( array( $key => $at ) ), $where[ $key ] )['#text'] ?? null, "$key at $limit renders" );
+			$this->assertSame( array(), self::element( $this->render( array( $key => $over ) ), $where[ $key ] ), "$key over $limit renders nothing" );
+		}
+	}
+
+	public function test_drafts_private_password_and_blockless_posts_never_show(): void {
+		$public = $this->make( array(), array( 'post_title' => 'The public job' ) );
+		$hidden = array(
+			'draft'     => $this->make( array(), array( 'post_status' => 'draft' ) ),
+			'pending'   => $this->make( array(), array( 'post_status' => 'pending' ) ),
+			'private'   => $this->make( array(), array( 'post_status' => 'private' ) ),
+			'future'    => $this->make(
+				array(),
+				array(
+					'post_status' => 'future',
+					'post_date'   => '2036-01-01 09:00:00',
+				)
+			),
+			'password'  => $this->make( array(), array( 'post_password' => 'a-password' ) ),
+			'blockless' => self::factory()->post->create( array( 'post_content' => '<!-- wp:paragraph --><p>A homeowner wrote in.</p><!-- /wp:paragraph -->' ) ),
+			'page'      => $this->make( array(), array( 'post_type' => 'page' ) ),
+		);
+
+		$this->assertSame( self::permalinks( array( $public ) ), self::links( $this->render() ), 'even for an administrator' );
+
+		// The content-match query also asks for published, password-free posts. Widen it to every status, password and
+		// type, with no content match, so the list shows only what is_case_study() itself lets through.
+		remove_filter( 'posts_where', array( Related::class, 'where' ) );
+		add_action(
+			'pre_get_posts',
+			static function ( WP_Query $query ) {
+				if ( $query->get( Related::QUERY_VAR ) ) {
+					$query->set( 'post_type', 'any' );
+					$query->set( 'post_status', 'any' );
+					$query->set( 'has_password', null );
+				}
+			}
+		);
+		wp_cache_set_last_changed( 'posts' );
+		$this->assertSame( self::permalinks( array( $public ) ), self::links( $this->render() ), 'is_case_study() keeps them out on its own' );
+
+		foreach ( $hidden as $why => $id ) {
+			$this->assertFalse( Related::is_case_study( get_post( $id ) ), $why );
+		}
+	}
+
+	public function test_a_post_the_filter_hides_never_shows(): void {
+		$shown  = $this->make( array(), array( 'post_date' => '2026-01-01 09:00:00' ) );
+		$locked = $this->make( array(), array( 'post_date' => '2026-02-01 09:00:00' ) );
+		add_filter(
+			Related::PUBLIC_FILTER,
+			static fn( bool $is_public, WP_Post $post ) => $post->ID === $locked ? false : $is_public,
+			10,
+			2
+		);
+
+		$this->assertSame( self::permalinks( array( $shown ) ), self::links( $this->render() ) );
+		$this->assertTrue( Related::is_case_study( get_post( $locked ) ), 'a case study the filter alone hides' );
+
+		// A location-filtered, oldest-first list still returns `count` posts, walking past the one the filter hides.
+		$north = array(
+			$this->make( array( 'location' => 'Northside' ), array( 'post_date' => '2026-03-01 09:00:00' ) ),
+			$this->make( array( 'location' => 'Northside' ), array( 'post_date' => '2026-04-01 09:00:00' ) ),
+			$this->make( array( 'location' => 'Northside' ), array( 'post_date' => '2026-05-01 09:00:00' ) ),
+		);
+		$this->make( array( 'location' => 'Northside' ), array( 'post_date' => '2026-02-15 09:00:00' ) );
+		add_filter(
+			Related::PUBLIC_FILTER,
+			static fn( bool $is_public, WP_Post $post ) => $post->ID === $north[0] ? false : $is_public,
+			10,
+			2
+		);
+
+		$html = $this->render(
+			array(
+				'location'    => 'northside',
+				'newestFirst' => false,
+				'count'       => 2,
+			)
+		);
+		$this->assertCount( 2, self::links( $html ) );
+		$this->assertStringNotContainsString( esc_url( get_permalink( $north[0] ) ), $html );
+		$this->assertStringNotContainsString( esc_url( get_permalink( $locked ) ), $html );
+	}
+
+	public function test_a_list_past_the_cap_shows_the_empty_state(): void {
+		$hidden = array();
+		for ( $i = 0; $i < Related::WALK_CAP; $i++ ) {
+			$hidden[] = $this->make( array(), array( 'post_date' => gmdate( 'Y-m-d H:i:s', strtotime( '2026-06-01 09:00:00' ) + $i * 60 ) ) );
+		}
+		$this->make( array(), array( 'post_date' => '2026-01-01 09:00:00' ) );
+		add_filter(
+			Related::PUBLIC_FILTER,
+			static fn( bool $is_public, WP_Post $post ) => in_array( $post->ID, $hidden, true ) ? false : $is_public,
+			10,
+			2
+		);
+
+		$this->assertSame( '', trim( $this->render() ), 'the cap is spent on hidden posts, so visitors get nothing' );
+
+		// The editor's text for an empty render lives in editor.js (ServerSideRender's empty placeholder).
+		$editor = file_get_contents( dirname( __DIR__, 2 ) . '/blocks/case-study-list/editor.js' );
+		$this->assertStringContainsString( 'EmptyResponsePlaceholder', $editor );
+		$this->assertStringContainsString( "'No published case studies match these settings.'", $editor );
+	}
+
+	public function test_each_card_cover_is_a_link_and_nothing_loads_from_youtube(): void {
+		$this->make( array() );
+		$this->make( array() );
+		$html = $this->render();
+
+		$this->assertSame( 2, substr_count( $html, '<a class="aiwm-cs-play" href="https://www.youtube.com/watch?v=AbCdEfGhIjK">' ) );
+		$this->assertStringNotContainsStringIgnoringCase( 'iframe', $html );
+		$this->assertStringNotContainsString( 'ytimg', $html );
+		$this->assertStringNotContainsString( 'youtube-nocookie', $html );
+		$this->assertSame( 2, substr_count( $html, 'youtube' ), 'only the cover links name YouTube' );
+	}
+
+	public function test_each_card_title_links_to_its_post(): void {
+		$quote = $this->make( array(), array( 'post_title' => 'A homeowner\'s door "stuck" -- fixed' ) );
+		$plain = $this->make( array(), array( 'post_title' => 'A noisy opener' ) );
+		$html  = $this->render();
+
+		foreach ( array( $quote, $plain ) as $id ) {
+			$this->assertStringContainsString(
+				'<h3 class="aiwm-cs-card-title"><a href="' . esc_url( get_permalink( $id ) ) . '">' . esc_html( Block::display_title( $id ) ) . '</a></h3>',
+				$html
+			);
+		}
+		$this->assertStringContainsString( '’', Block::display_title( $quote ), 'the title as the theme shows it' );
+	}
+
+	public function test_parts_are_shortened_to_140_with_an_ellipsis(): void {
+		$long = trim( str_repeat( 'A spring snapped. ', 20 ) );
+		$this->make(
+			array(
+				'problem' => $long,
+				'work'    => 'The technician adjusted the door.',
+			)
+		);
+		preg_match_all( '#<dd>(.*?)</dd>#', $this->render(), $dd );
+		$texts = array_map( static fn( string $t ) => html_entity_decode( $t, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), $dd[1] );
+
+		$this->assertCount( 2, $texts );
+		$this->assertStringEndsWith( '…', $texts[0] );
+		$kept = mb_substr( $texts[0], 0, -1, 'UTF-8' );
+		$this->assertLessThanOrEqual( 140, mb_strlen( $kept, 'UTF-8' ) );
+		$this->assertGreaterThan( 120, mb_strlen( $kept, 'UTF-8' ), 'cut at the last space in reach, not earlier' );
+		$this->assertStringStartsWith( $kept . ' ', $long, 'cut at a space' );
+		$this->assertSame( 'The technician adjusted the door.', $texts[1], 'short text stays whole, no ellipsis' );
+
+		$exact = str_repeat( 'é', 140 );
+		$this->assertSame( $exact, Cards::shorten( $exact ), 'exactly 140 is not cut' );
+		$this->assertSame( $exact . '…', Cards::shorten( $exact . 'é' ), 'no space in reach: cut at 140' );
+		$this->assertSame( 'Smith & Sons', Cards::shorten( 'Smith &amp;amp; Sons' ), 'decoded' );
+		$this->assertSame( 'abc…', Cards::shorten( 'abc def', 3 ), 'a space just past the limit still counts' );
+	}
+
+	public function test_hostile_text_attributes_render_as_text(): void {
+		$this->make( array() );
+		$values = array(
+			'<script>alert(1)</script>'    => '<script>alert(1)</script>',
+			'<img src=x onerror=alert(1)>' => '<img src=x onerror=alert(1)>',
+			'Smith &amp;amp; Sons'         => 'Smith & Sons',
+		);
+		$where  = array(
+			'kicker'  => '//p[@class="aiwm-cs-kicker"]',
+			'heading' => '//h2',
+			'intro'   => '//p[@class="aiwm-cs-intro"]',
+			'banner'  => '//p[@class="aiwm-cs-banner"]',
+		);
+		foreach ( $values as $value => $text ) {
+			foreach ( $where as $key => $path ) {
+				$html = $this->render( array( $key => $value ) );
+				$doc  = new DOMDocument();
+				// As XML, so a tag left open or closed out of turn fails to parse.
+				$this->assertTrue( $doc->loadXML( '<root>' . $html . '</root>' ), "$key: $value balanced" );
+				$this->assertSame( 0, $doc->getElementsByTagName( 'script' )->length, "$key: $value" );
+				$this->assertSame( 0, $doc->getElementsByTagName( 'img' )->length, "$key: $value" );
+				$node = ( new DOMXPath( $doc ) )->query( $path )->item( 0 );
+				$this->assertNotNull( $node, "$key: $value" );
+				$this->assertSame( $text, $node->textContent, "$key: $value" );
+			}
+		}
+		$html = $this->render( array( 'kicker' => 'Smith &amp;amp; Sons' ) );
+		$this->assertStringContainsString( '<p class="aiwm-cs-kicker">Smith &amp; Sons</p>', $html, '& escaped once' );
+	}
+
+	public function test_more_than_one_card_is_a_labelled_focusable_region_and_enqueues_the_scroller(): void {
+		$this->make( array() );
+		$this->make( array() );
+		$html = $this->render();
+
+		// Attributes are read from the DOM, not matched in order: newer WordPress sorts them when it sanitizes.
+		$region = self::element( $html, '//div[contains(concat(" ", @class, " "), " aiwm-cs-scroller ")]' );
+		$this->assertSame( 'aiwm-cs-scroller aiwm-cs-scroller--row', $region['class'] ?? null );
+		$this->assertSame( 'region', $region['role'] ?? null );
+		$this->assertSame( '0', $region['tabindex'] ?? null );
+		$heading = self::element( $html, '//h2[@id="' . ( $region['aria-labelledby'] ?? '' ) . '"]' );
+		$this->assertSame( 'screen-reader-text', $heading['class'] ?? null, 'no heading typed: the region is still named, for screen readers only' );
+		$this->assertSame( 'Case studies', $heading['#text'] ?? null );
+		$typed   = $this->render( array( 'heading' => 'Our jobs' ) );
+		$labeled = self::element( $typed, '//div[contains(concat(" ", @class, " "), " aiwm-cs-scroller ")]' );
+		$shown   = self::element( $typed, '//h2[@id="' . ( $labeled['aria-labelledby'] ?? '' ) . '"]' );
+		$this->assertSame( 'Our jobs', $shown['#text'] ?? null, 'a typed heading shows' );
+		$this->assertArrayNotHasKey( 'class', $shown );
+		$this->assertStringContainsString( '<p class="aiwm-cs-kicker">Real jobs</p>', $html );
+		$this->assertTrue( wp_script_is( Cards::SCROLLER, 'enqueued' ) );
+	}
+
+	public function test_one_card_has_no_region_and_no_script(): void {
+		$this->make( array() );
+		$html = $this->render();
+
+		$this->assertSame( 1, substr_count( $html, 'class="aiwm-cs-card"' ) );
+		$this->assertStringNotContainsString( 'role="region"', $html );
+		$this->assertStringNotContainsString( 'tabindex', $html );
+		$this->assertFalse( wp_script_is( Cards::SCROLLER, 'enqueued' ) );
+	}
+
+	public function test_the_render_file_keeps_tabindex_role_and_aria(): void {
+		$this->make( array() );
+		$this->make( array() );
+		$html = $this->render();
+
+		$region = self::element( $html, '//div[contains(concat(" ", @class, " "), " aiwm-cs-scroller ")]' );
+		$this->assertSame( array( 'region', '0' ), array( $region['role'] ?? null, $region['tabindex'] ?? null ) );
+		$this->assertMatchesRegularExpression( '#^aiwm-cs-list-\d+$#', $region['aria-labelledby'] ?? '' );
+		$this->assertTrue( WP_Block_Type_Registry::get_instance()->get_registered( ListBlock::NAME )->is_dynamic() );
+	}
+
+	public function test_the_list_renders_wide_and_each_card_measures_its_own_width(): void {
+		$this->make( array() );
+		$this->make( array() );
+		$html = $this->render();
+
+		$this->assertStringContainsString( 'class="wp-block-ai-with-me-case-studies-case-study-list aiwm-cs-list alignwide"', $html );
+		$css = (string) file_get_contents( dirname( __DIR__, 2 ) . '/blocks/case-study-list/style.css' );
+		$this->assertStringContainsString( 'container-type: inline-size', $css, 'each item is a container' );
+		$this->assertMatchesRegularExpression( '/@container \(min-width: 520px\)\s*\{\s*\.aiwm-cs-card\s*\{\s*grid-template-columns: minmax\(0, 200px\) minmax\(0, 1fr\);/', $css, 'the cover sits beside the text only in a wide card' );
+		$this->assertDoesNotMatchRegularExpression( '/@media \(max-width: 639px\)/', $css, 'no viewport rule decides the card' );
+	}
+
+	public function test_no_match_renders_nothing(): void {
+		$this->assertSame( '', trim( $this->render() ), 'no case studies at all' );
+		$this->make( array(), array( 'post_status' => 'draft' ) );
+		$this->assertSame( '', trim( $this->render() ), 'only a draft' );
+		$this->assertFalse( wp_script_is( Cards::SCROLLER, 'enqueued' ) );
+	}
+
+	/**
+	 * The first element an XPath finds in rendered HTML, as its attributes plus '#text', or an empty array.
+	 *
+	 * @return array<string, string>
+	 */
+	private static function element( string $html, string $path ): array {
+		$doc = new DOMDocument();
+		if ( ! $doc->loadXML( '<root>' . $html . '</root>' ) ) {
+			return array();
+		}
+		$node = ( new DOMXPath( $doc ) )->query( $path )->item( 0 );
+		if ( ! $node instanceof DOMElement ) {
+			return array();
+		}
+		$out = array( '#text' => $node->textContent );
+		foreach ( $node->attributes as $attr ) {
+			$out[ $attr->name ] = $attr->value;
+		}
+		return $out;
+	}
+
+	/** The list block with these attributes, rendered through its render file. */
+	private function render( array $attrs = array() ): string {
+		return do_blocks(
+			serialize_block(
+				array(
+					'blockName'    => ListBlock::NAME,
+					'attrs'        => $attrs,
+					'innerBlocks'  => array(),
+					'innerHTML'    => '',
+					'innerContent' => array(),
+				)
+			)
+		);
+	}
+
+	/**
+	 * Each card's title link, in order.
+	 *
+	 * @return string[]
+	 */
+	private static function links( string $html ): array {
+		preg_match_all( '#<h3 class="aiwm-cs-card-title"><a href="([^"]*)">#', $html, $m );
+		return $m[1];
+	}
+
+	/**
+	 * The escaped permalink of each post, in order.
+	 *
+	 * @param int[] $ids Post ids.
+	 * @return string[]
+	 */
+	private static function permalinks( array $ids ): array {
+		return array_map( static fn( int $id ) => esc_url( get_permalink( $id ) ), $ids );
+	}
+}

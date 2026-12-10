@@ -28,3 +28,4 @@ tests_add_filter(
 
 require $aiwm_tests_dir . '/includes/bootstrap.php';
 require __DIR__ . '/Support/McpRequests.php';
+require __DIR__ . '/Support/CaseStudies.php';
