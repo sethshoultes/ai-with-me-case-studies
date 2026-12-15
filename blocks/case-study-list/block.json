@@ -2,11 +2,11 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "ai-with-me-case-studies/case-study-list",
-	"version": "0.2.2",
+	"version": "0.3.0",
 	"title": "Case study list",
 	"category": "media",
 	"icon": "excerpt-view",
-	"description": "Your published video case studies as a row of cards, newest first.",
+	"description": "Your published video case studies as cards, in a row or as three with one open, newest first.",
 	"keywords": [ "case study", "video", "jobs" ],
 	"textdomain": "ai-with-me-case-studies",
 	"attributes": {
@@ -37,6 +37,11 @@
 		"newestFirst": {
 			"type": "boolean",
 			"default": true
+		},
+		"layout": {
+			"type": "string",
+			"enum": [ "row", "cards" ],
+			"default": "row"
 		}
 	},
 	"supports": {

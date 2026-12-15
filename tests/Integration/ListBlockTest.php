@@ -11,6 +11,7 @@ use AIWithMeCaseStudies\Block;
 use AIWithMeCaseStudies\Cards;
 use AIWithMeCaseStudies\ListBlock;
 use AIWithMeCaseStudies\Related;
+use AIWithMeCaseStudies\VideoSchema;
 
 class ListBlockTest extends WP_UnitTestCase {
 
@@ -21,6 +22,9 @@ class ListBlockTest extends WP_UnitTestCase {
 		// Location::sync() makes a new location term only for someone who can manage_categories.
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		wp_dequeue_script( Cards::SCROLLER );
+		wp_dequeue_script( Block::SWAP ); // A single view enqueues it, and it depends on the scroller.
+		VideoSchema::reset();
+		Block::reset_single();
 	}
 
 	public function test_it_renders_n_cards_newest_first(): void {
@@ -88,6 +92,55 @@ class ListBlockTest extends WP_UnitTestCase {
 			$this->assertSame( $at, self::element( $this->render( array( $key => $at ) ), $where[ $key ] )['#text'] ?? null, "$key at $limit renders" );
 			$this->assertSame( array(), self::element( $this->render( array( $key => $over ) ), $where[ $key ] ), "$key over $limit renders nothing" );
 		}
+	}
+
+	public function test_the_kicker_fills_location_with_its_display_name(): void {
+		$this->make( array( 'location' => 'Reno' ) );
+		$term      = static fn( int $id ) => wp_get_object_terms( $id, 'aiwm_location' )[0];
+		$smith     = $term( $this->make( array( 'location' => 'Smith Park' ) ) );
+		wp_update_term( $smith->term_id, 'aiwm_location', array( 'name' => 'Smith & "Sons" < Park' ) );
+		$hostile = Block::decode( get_term( $smith->term_id )->name );
+		$long      = str_repeat( 'é', 60 );
+		$long_slug = $term( $this->make( array( 'location' => $long ) ) )->slug;
+
+		// kicker, location slug, the kicker's text ('' for no kicker at all).
+		$rows = array(
+			array( 'Real Jobs in {location}', 'reno', 'Real Jobs in Reno' ),
+			array( 'Real Jobs in {location}', '', 'Real Jobs' ),
+			array( 'Jobs near {location}', '', 'Jobs' ),
+			array( '{location}: real jobs', 'reno', 'Reno: real jobs' ),
+			array( '{location}: real jobs', '', 'real jobs' ),
+			array( '{location}', '', '' ),
+			array( 'Real jobs', 'reno', 'Real jobs' ),
+			array( 'Real Jobs in {location}', $smith->slug, 'Real Jobs in ' . $hostile ),
+			array( 'Real Jobs in {location}', $long_slug, 'Real Jobs in ' . $long ),
+			array( str_repeat( 'x', 75 ) . ' {location}', 'reno', str_repeat( 'x', 75 ) . ' Reno' ),
+			array( str_repeat( 'x', 76 ) . ' {location}', 'reno', '' ),
+		);
+		$bad = array();
+		foreach ( $rows as $i => [ $kicker, $location, $text ] ) {
+			$html = $this->render(
+				array(
+					'kicker'   => $kicker,
+					'location' => $location,
+				)
+			);
+			$doc  = new DOMDocument();
+			if ( ! $doc->loadXML( '<root>' . $html . '</root>' ) ) {
+				$bad[] = "$i: not balanced";
+				continue;
+			}
+			$node = ( new DOMXPath( $doc ) )->query( '//p[@class="aiwm-cs-kicker"]' )->item( 0 );
+			$got  = null === $node ? '' : $node->textContent;
+			if ( $got !== $text || ( null !== $node && 0 !== $node->getElementsByTagName( '*' )->length ) ) {
+				$bad[] = "$i: \"$kicker\" with \"$location\" gave \"$got\", not \"$text\"";
+			}
+			if ( str_contains( $html, '{location}' ) ) {
+				$bad[] = "$i: the raw token shows";
+			}
+		}
+		$this->assertSame( array(), $bad );
+		$this->assertSame( 'Smith & "Sons" < Park', $hostile, 'the term name holds & " and <, which the row above shows as text' );
 	}
 
 	public function test_drafts_private_password_and_blockless_posts_never_show(): void {
@@ -194,8 +247,10 @@ class ListBlockTest extends WP_UnitTestCase {
 	public function test_each_card_cover_is_a_link_and_nothing_loads_from_youtube(): void {
 		$this->make( array() );
 		$this->make( array() );
-		$html = $this->render();
+		$with = $this->render();
+		$html = self::without_schema( $with );
 
+		$this->assertCount( 2, self::video_objects( $with ), 'YouTube is named in the VideoObjects too, which load nothing' );
 		$this->assertSame( 2, substr_count( $html, '<a class="aiwm-cs-play" href="https://www.youtube.com/watch?v=AbCdEfGhIjK">' ) );
 		$this->assertStringNotContainsStringIgnoringCase( 'iframe', $html );
 		$this->assertStringNotContainsString( 'ytimg', $html );
@@ -225,7 +280,10 @@ class ListBlockTest extends WP_UnitTestCase {
 				'work'    => 'The technician adjusted the door.',
 			)
 		);
-		preg_match_all( '#<dd>(.*?)</dd>#', $this->render(), $dd );
+		$html = $this->render();
+		preg_match_all( '#<dt>(.*?)</dt>#', $html, $dt );
+		$this->assertSame( array( 'Problem', 'Solution' ), $dt[1], 'each part under its heading; an empty part has none' );
+		preg_match_all( '#<dd>(.*?)</dd>#', $html, $dd );
 		$texts = array_map( static fn( string $t ) => html_entity_decode( $t, ENT_QUOTES | ENT_HTML5, 'UTF-8' ), $dd[1] );
 
 		$this->assertCount( 2, $texts );
@@ -262,7 +320,7 @@ class ListBlockTest extends WP_UnitTestCase {
 				$doc  = new DOMDocument();
 				// As XML, so a tag left open or closed out of turn fails to parse.
 				$this->assertTrue( $doc->loadXML( '<root>' . $html . '</root>' ), "$key: $value balanced" );
-				$this->assertSame( 0, $doc->getElementsByTagName( 'script' )->length, "$key: $value" );
+				$this->assertSame( 0, ( new DOMXPath( $doc ) )->query( '//script[not(@type="application/ld+json")]' )->length, "$key: $value" );
 				$this->assertSame( 0, $doc->getElementsByTagName( 'img' )->length, "$key: $value" );
 				$node = ( new DOMXPath( $doc ) )->query( $path )->item( 0 );
 				$this->assertNotNull( $node, "$key: $value" );
@@ -293,6 +351,130 @@ class ListBlockTest extends WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'class', $shown );
 		$this->assertStringContainsString( '<p class="aiwm-cs-kicker">Real jobs</p>', $html );
 		$this->assertTrue( wp_script_is( Cards::SCROLLER, 'enqueued' ) );
+	}
+
+	public function test_the_cards_layout_shows_at_most_three_in_a_stack_and_loads_its_script(): void {
+		$made = array();
+		for ( $month = 1; $month <= 5; $month++ ) {
+			$made[] = $this->make( array(), array( 'post_date' => sprintf( '2026-%02d-01 09:00:00', $month ) ) );
+		}
+		$newest = self::permalinks( array( $made[4], $made[3], $made[2] ) );
+
+		// Whatever the count asks for, the cards layout shows at most three, newest first.
+		$rows = array(
+			'the default count (6)' => array( array(), 3 ),
+			'count 12'              => array( array( 'count' => 12 ), 3 ),
+			'count 3'               => array( array( 'count' => 3 ), 3 ),
+			'count 2'               => array( array( 'count' => 2 ), 2 ),
+			'count 1'               => array( array( 'count' => 1 ), 1 ),
+		);
+		$bad = array();
+		foreach ( $rows as $name => [ $attrs, $want ] ) {
+			wp_dequeue_script( Cards::STACK );
+			$html = $this->render( $attrs + array( 'layout' => 'cards' ) );
+			$got  = self::links( $html );
+			if ( array_slice( $newest, 0, $want ) !== $got ) {
+				$bad[] = "$name: " . wp_json_encode( $got );
+			}
+			$doc = new DOMDocument();
+			$doc->loadXML( '<root>' . self::without_schema( $html ) . '</root>' );
+			if ( ( new DOMXPath( $doc ) )->query( '//ul[@class="aiwm-cs-items aiwm-cs-stack"]/li/article' )->length !== $want ) {
+				$bad[] = "$name: not $want cards in one stack list";
+			}
+			if ( wp_script_is( Cards::STACK, 'enqueued' ) !== ( $want > 1 ) ) {
+				$bad[] = "$name: the stack script is " . ( $want > 1 ? 'missing' : 'loaded for one card' );
+			}
+		}
+		$this->assertSame( array(), $bad );
+
+		$html = $this->render( array( 'layout' => 'cards' ) );
+		$this->assertStringContainsString( 'class="wp-block-ai-with-me-case-studies-case-study-list aiwm-cs-list aiwm-cs-list--cards alignwide"', $html );
+		$this->assertStringNotContainsString( '<details', $html, 'no "More jobs": three cards always show' );
+		$this->assertStringNotContainsString( 'aiwm-cs-scroller', $html );
+		$this->assertStringNotContainsString( 'role="region"', $html );
+		$this->assertStringNotContainsString( 'is-open', $html, 'the script opens the first card, so with no script every card shows whole' );
+		$this->assertFalse( wp_script_is( Cards::SCROLLER, 'enqueued' ), 'no scroller script for the stack' );
+
+		// The script plays the open card's video in place, so it needs the click-to-load script even with no single video
+		// block on the page.
+		$deps = wp_scripts()->registered[ Cards::STACK ]->deps ?? array();
+		$this->assertContains( 'ai-with-me-case-studies-video-case-study-view-script', $deps );
+		$this->assertArrayHasKey( 'ai-with-me-case-studies-video-case-study-view-script', wp_scripts()->registered );
+		$this->assertSame(
+			( require dirname( __DIR__, 2 ) . '/assets/stack.asset.php' )['version'] . '.' . filemtime( dirname( __DIR__, 2 ) . '/assets/stack.js' ),
+			wp_scripts()->registered[ Cards::STACK ]->ver,
+			'each build of the script has its own address, past a CDN that keeps ?ver= URLs'
+		);
+		$this->assertSame(
+			'0.3.0.' . filemtime( dirname( __DIR__, 2 ) . '/blocks/case-study-list/style.css' ),
+			wp_styles()->query( generate_block_asset_handle( ListBlock::NAME, 'style' ), 'registered' )->ver,
+			'and so has each build of the stylesheet'
+		);
+
+		// "row", no layout at all, or a value the block doesn't know: today's sideways row, byte for byte, up to its count.
+		$row = static fn( string $html ) => preg_replace( '/aiwm-cs-list-\d+/', 'aiwm-cs-list-N', self::without_schema( $html ) );
+		$was = $row( $this->render() );
+		$this->assertStringContainsString( 'aiwm-cs-scroller aiwm-cs-scroller--row', $was );
+		$this->assertCount( 5, self::links( $was ), 'the row is not capped at three' );
+		foreach ( array( 'row', 'grid', '' ) as $layout ) {
+			$this->assertSame( $was, $row( $this->render( array( 'layout' => $layout ) ) ), "layout \"$layout\" is the row" );
+			$this->assertSame( $row( ListBlock::render( array() ) ), $row( ListBlock::render( array( 'layout' => $layout ) ) ), "direct: layout \"$layout\" is the row" );
+		}
+	}
+
+	public function test_the_stack_stylesheet_opens_one_card_on_the_left_and_stacks_the_rest(): void {
+		$css = (string) file_get_contents( dirname( __DIR__, 2 ) . '/blocks/case-study-list/style.css' );
+		// With no script: every card shows whole, one column, two across from 900px of list.
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-stack \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\);/', $css );
+		$this->assertMatchesRegularExpression( '/@container aiwm-cs-stack \(min-width: 900px\) \{\s*\.aiwm-cs-list--cards \.aiwm-cs-stack:not\(\.aiwm-cs-stack--live\) \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/', $css );
+		// With it, by the list's own width (a theme with a sidebar leaves it narrow on a wide screen).
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \{\s*container: aiwm-cs-stack \/ inline-size;/', $css );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-stack--live > li\.is-open \{\s*order: -1;/', $css, 'in one column the open card is first' );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-stack--live > li:not\(\.is-open\) \.aiwm-cs-parts \{\s*display: none;/', $css );
+		// From 640px of list: the open card on the left across the rows, the others stacked on the right at the top.
+		$this->assertMatchesRegularExpression( '/@container aiwm-cs-stack \(min-width: 640px\) \{\s*\.aiwm-cs-list--cards \.aiwm-cs-stack--live \{\s*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 240px\);\s*grid-template-rows: auto auto 1fr;/', $css );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-stack--live > li\.is-open \{\s*grid-column: 1;\s*grid-row: 1 \/ span 3;/', $css );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-stack--live > li:not\(\.is-open\) \{\s*grid-column: 2;/', $css );
+		$this->assertStringNotContainsString( 'aiwm-cs-more', $css, 'the "More jobs" rules are gone with it' );
+		$this->assertDoesNotMatchRegularExpression( '/@media \(min-width: (640|1024)px\)/', $css, 'the cards layout follows the list, not the screen' );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-card-title \{\s*font-size: min\(var\(--wp--preset--font-size--large, 1\.5rem\), 1\.5rem\);/', $css, 'a card title never outgrows the heading' );
+	}
+
+	public function test_each_card_has_one_video_object_and_a_post_never_has_two(): void {
+		$made = array();
+		for ( $month = 1; $month <= 3; $month++ ) {
+			$made[] = $this->make( array(), array( 'post_date' => sprintf( '2026-%02d-01 09:00:00', $month ) ) );
+		}
+		$made[] = $this->make( array( 'video' => array( 'url' => 'https://evil.example/clip.mp4' ) ), array( 'post_date' => '2026-04-01 09:00:00' ) );
+		$names  = array_map( array( Block::class, 'display_title' ), array( $made[2], $made[1], $made[0] ) );
+
+		foreach ( array( 'row', 'cards' ) as $layout ) {
+			VideoSchema::reset();
+			$html    = $this->render( array( 'layout' => $layout ) );
+			$objects = self::video_objects( $html );
+			$this->assertSame( $names, array_column( $objects, 'name' ), "$layout: one per card, in order; the video that fails the rules has no card and none" );
+			$this->assertSame( array( 'VideoObject' ), array_values( array_unique( array_column( $objects, '@type' ) ) ) );
+			$this->assertSame( array(), self::video_objects( $this->render( array( 'layout' => $layout ) ) ), "$layout: a second list in the same request prints none again" );
+		}
+
+		// The post's own block and a list on its page: one VideoObject each.
+		VideoSchema::reset();
+		$this->go_to( get_permalink( $made[2] ) );
+		$GLOBALS['post'] = get_post( $made[2] );
+		$list            = serialize_block(
+			array(
+				'blockName'    => ListBlock::NAME,
+				'attrs'        => array( 'layout' => 'cards' ),
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			)
+		);
+		$html            = apply_filters( 'the_content', get_post( $made[2] )->post_content . "\n\n" . $list );
+		unset( $GLOBALS['post'] );
+		wp_dequeue_script( Block::SWAP );
+		$this->assertStringContainsString( 'aiwm-cs-single', $html );
+		$this->assertSame( $names, array_column( self::video_objects( $html ), 'name' ), 'the single view prints its post, and the list skips it' );
 	}
 
 	public function test_one_card_has_no_region_and_no_script(): void {

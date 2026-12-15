@@ -13,7 +13,7 @@
 	var decode = wp.htmlEntities.decodeEntities;
 
 	var TEXTS = [
-		[ 'kicker', __( 'Kicker', 'ai-with-me-case-studies' ), 40, false ],
+		[ 'kicker', __( 'Kicker', 'ai-with-me-case-studies' ), 80, false, undefined, __( 'Type {location} for the chosen location\'s name, as in "Real jobs in {location}". With all locations, " in {location}" is left out.', 'ai-with-me-case-studies' ) ],
 		[ 'heading', __( 'Heading', 'ai-with-me-case-studies' ), 120, false, __( 'Case studies', 'ai-with-me-case-studies' ) ],
 		[ 'intro', __( 'Intro', 'ai-with-me-case-studies' ), 400, true ],
 		[ 'banner', __( 'Banner', 'ai-with-me-case-studies' ), 160, false ],
@@ -49,6 +49,7 @@
 							key: f[ 0 ],
 							label: f[ 1 ],
 							placeholder: f[ 4 ],
+							help: f[ 5 ],
 							value: a[ f[ 0 ] ] || '',
 							maxLength: f[ 2 ],
 							onChange: function ( v ) {
@@ -68,11 +69,22 @@
 					} ),
 					el( c.RangeControl, {
 						label: __( 'How many case studies', 'ai-with-me-case-studies' ),
-						value: a.count,
+						value: a.layout === 'cards' ? Math.min( a.count, 3 ) : a.count,
 						min: 1,
-						max: 12,
+						max: a.layout === 'cards' ? 3 : 12,
 						onChange: function ( v ) {
 							set( { count: v || 1 } );
+						},
+					} ),
+					el( c.SelectControl, {
+						label: __( 'Layout', 'ai-with-me-case-studies' ),
+						value: a.layout === 'cards' ? 'cards' : 'row',
+						options: [
+							{ label: __( 'Row that scrolls sideways', 'ai-with-me-case-studies' ), value: 'row' },
+							{ label: __( 'One open, two beside it (3 at most)', 'ai-with-me-case-studies' ), value: 'cards' },
+						],
+						onChange: function ( v ) {
+							set( { layout: v } );
 						},
 					} ),
 					el( c.ToggleControl, {

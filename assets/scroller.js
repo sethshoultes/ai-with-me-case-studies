@@ -37,7 +37,8 @@
 	function step( region, across ) {
 		var items = region.querySelectorAll( 'li' );
 		if ( items.length > 1 ) {
-			var d = across ? items[ 1 ].offsetLeft - items[ 0 ].offsetLeft : items[ 1 ].offsetTop - items[ 0 ].offsetTop;
+			// Absolute, as a right-to-left row's cards run leftwards.
+			var d = Math.abs( across ? items[ 1 ].offsetLeft - items[ 0 ].offsetLeft : items[ 1 ].offsetTop - items[ 0 ].offsetTop );
 			if ( d > 0 ) {
 				return d;
 			}
@@ -82,9 +83,14 @@
 		nav.appendChild( next );
 		region.parentNode.insertBefore( nav, region.nextSibling );
 
+		// A right-to-left row scrolls from 0 down to a negative scrollLeft; "how far in" is its size either way.
+		function rtl() {
+			return 'rtl' === win.getComputedStyle( region ).direction;
+		}
+
 		function update() {
 			var across = sideways( region );
-			var at = across ? region.scrollLeft : region.scrollTop;
+			var at = across ? Math.abs( region.scrollLeft ) : region.scrollTop;
 			var end = across ? region.scrollWidth - region.clientWidth : region.scrollHeight - region.clientHeight;
 			previous.disabled = at <= 1;
 			next.disabled = at >= end - 1;
@@ -93,7 +99,7 @@
 
 		function go( sign ) {
 			var across = sideways( region );
-			var by = sign * step( region, across );
+			var by = sign * step( region, across ) * ( across && rtl() ? -1 : 1 );
 			region.scrollBy( { left: across ? by : 0, top: across ? 0 : by, behavior: behavior( win ) } );
 		}
 
@@ -126,7 +132,7 @@
 			var by;
 			if ( ! across ) {
 				by = card.top - row.top - pad( 'Top' );
-			} else if ( 'rtl' === style.direction ) {
+			} else if ( rtl() ) {
 				by = card.right - row.right + pad( 'Right' );
 			} else {
 				by = card.left - row.left - pad( 'Left' );

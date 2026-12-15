@@ -45,6 +45,7 @@ final class Plugin {
 			add_action( 'init', array( Cards::class, 'register' ) ); // Before the blocks, whose styles list the scroller's.
 			add_action( 'init', array( Block::class, 'register' ) );
 			add_action( 'wp', array( Block::class, 'reset_single' ) );
+			add_action( 'wp', array( VideoSchema::class, 'reset' ) );
 			add_action( 'init', array( ListBlock::class, 'register' ) );
 			add_action( 'rest_api_init', array( Rest::class, 'register' ) );
 			add_action( 'init', array( Location::class, 'register' ) );

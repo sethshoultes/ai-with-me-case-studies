@@ -38,6 +38,21 @@ trait Aiwm_Case_Studies_Case_Studies {
 		);
 	}
 
+	/** The HTML with every VideoObject script taken out, for checks on what a visitor sees and what loads. */
+	protected static function without_schema( string $html ): string {
+		return (string) preg_replace( '#<script type="application/ld\+json">.*?</script>#s', '', $html );
+	}
+
+	/**
+	 * Each VideoObject script's JSON, decoded, in order; a script whose JSON doesn't decode is null.
+	 *
+	 * @return array<int, array|null>
+	 */
+	protected static function video_objects( string $html ): array {
+		preg_match_all( '#<script type="application/ld\+json">(.*?)</script>#s', $html, $m );
+		return array_map( static fn( string $json ) => json_decode( $json, true ), $m[1] );
+	}
+
 	/** Runs $fn with $theme active (the test suite's own theme is classic), and puts the old one back. */
 	private function in_theme( string $theme, callable $fn ): string {
 		$was = get_stylesheet();

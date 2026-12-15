@@ -150,7 +150,7 @@ class ToolsTest extends WP_UnitTestCase {
 		$this->assertIsArray( $r, self::words_of( $r ) );
 		$stored = self::named_blocks( get_post( $r['id'] )->post_content )[0]['attrs']['problem'];
 		$this->assertGreaterThan( 600, mb_strlen( $stored ), 'kses stored each & as &amp;' );
-		$this->assertStringContainsString( 'What happened', apply_filters( 'the_content', get_post( $r['id'] )->post_content ) );
+		$this->assertStringContainsString( '>Problem</h2>', apply_filters( 'the_content', get_post( $r['id'] )->post_content ) );
 	}
 
 	public function test_an_authors_link_with_v_second_still_renders_its_cover(): void {
@@ -203,6 +203,27 @@ class ToolsTest extends WP_UnitTestCase {
 			$this->assertArrayNotHasKey( 'warning', $tool['output_schema']['properties'], $tool['name'] );
 			$this->assertStringNotContainsStringIgnoringCase( 'warning', $tool['description'], $tool['name'] );
 		}
+	}
+
+	public function test_each_tool_says_what_the_title_and_each_part_hold(): void {
+		$file  = json_decode( (string) file_get_contents( __DIR__ . '/../../tools/case-studies.tools.json' ), true );
+		$words = array(
+			"the customer's question as they would ask it",
+			'problem is where the customer called from and what they asked',
+			'work is what the technician checked and found',
+			'take is what was fixed, how long it took and how the door or equipment was left',
+			'Problem, Solution and Result',
+		);
+		$missing = array();
+		foreach ( $file['tools'] as $tool ) {
+			foreach ( $words as $said ) {
+				if ( ! str_contains( $tool['description'], $said ) ) {
+					$missing[] = $tool['name'] . ': ' . $said;
+				}
+			}
+		}
+		$this->assertCount( 2, $file['tools'] );
+		$this->assertSame( array(), $missing );
 	}
 
 	public function test_a_failed_insert_is_an_error_and_leaves_no_row(): void {

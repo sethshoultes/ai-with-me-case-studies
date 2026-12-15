@@ -109,6 +109,59 @@ test( 'previous is disabled at the start, next at the end', () => {
 	assert.equal( next.disabled, true );
 } );
 
+// A right-to-left row: the cards run leftwards (negative offsets) and scrollLeft runs from 0 down to -400.
+function rtl( region ) {
+	region.style.direction = 'rtl';
+	region.querySelectorAll( 'li' ).forEach( ( li, i ) => size( li, { offsetLeft: i * -320 } ) );
+}
+
+test( 'in a right-to-left row previous is disabled at the start, next at the end, and the more class follows', () => {
+	const { win, doc, region } = setup();
+	rtl( region );
+	enhance( doc );
+	const [ previous, next ] = buttons( doc );
+	assert.equal( previous.disabled, true, 'at the start' );
+	assert.equal( next.disabled, false );
+	assert.ok( region.classList.contains( 'aiwm-cs-scroller--more' ) );
+
+	region.scrollLeft = -200;
+	region.dispatchEvent( new win.Event( 'scroll' ) );
+	assert.equal( previous.disabled, false, 'part way' );
+	assert.equal( next.disabled, false );
+
+	region.scrollLeft = -400; // the end, counted negative
+	region.dispatchEvent( new win.Event( 'scroll' ) );
+	assert.equal( previous.disabled, false );
+	assert.equal( next.disabled, true, 'at the end' );
+	assert.ok( ! region.classList.contains( 'aiwm-cs-scroller--more' ), 'no fade at the end' );
+} );
+
+test( 'in a right-to-left row next scrolls one card further in (negative), previous back', () => {
+	const { doc, region, calls } = setup();
+	rtl( region );
+	enhance( doc );
+	const [ previous, next ] = buttons( doc );
+	next.click();
+	assert.deepEqual( calls, [ { left: -320, top: 0, behavior: 'smooth' } ], 'one card, gap included' );
+	previous.disabled = false;
+	previous.click();
+	assert.deepEqual( calls[ 1 ], { left: 320, top: 0, behavior: 'smooth' } );
+} );
+
+test( 'in a right-to-left page an up-and-down column still steps down and back up: the flip is for a sideways row only', () => {
+	const { doc, region, calls } = setup( { html: '<h2 id="h">Related jobs</h2>' + ROW.replace( 'aiwm-cs-scroller--row', 'aiwm-cs-scroller--column' ) } );
+	region.style.direction = 'rtl';
+	size( region, { scrollWidth: 300, clientWidth: 300, scrollHeight: 700, clientHeight: 400, scrollLeft: 0, scrollTop: 0 } );
+	region.querySelectorAll( 'li' ).forEach( ( li, i ) => size( li, { offsetLeft: 0, offsetTop: i * 240, offsetWidth: 300, offsetHeight: 220 } ) );
+	enhance( doc );
+	const [ previous, next ] = buttons( doc );
+	next.click();
+	assert.deepEqual( calls, [ { left: 0, top: 240, behavior: 'smooth' } ], 'down one card' );
+	previous.disabled = false;
+	previous.click();
+	assert.deepEqual( calls[ 1 ], { left: 0, top: -240, behavior: 'smooth' }, 'back up one card' );
+} );
+
 test( 'enhance twice adds one pair', () => {
 	const { doc } = setup();
 	enhance( doc );

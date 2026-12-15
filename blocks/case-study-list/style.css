@@ -126,3 +126,169 @@
 		max-width: none;
 	}
 }
+
+/*
+ * The "cards" layout: at most three cards in one list. With no script every card shows whole, by the list's own width
+ * (a theme with a sidebar leaves it narrow on a wide screen): one column, the cover beside the text from 560px of list,
+ * and two cards across from 900px. These rules sit above the row's per-card rule above by their weight. A card's title
+ * here is 1.5rem at most, so the list's heading stays the largest text in it.
+ */
+.aiwm-cs-list--cards {
+	container: aiwm-cs-stack / inline-size;
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 20px;
+}
+
+.aiwm-cs-list--cards .aiwm-cs-card {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.aiwm-cs-list--cards .aiwm-cs-card-title {
+	font-size: min(var(--wp--preset--font-size--large, 1.5rem), 1.5rem);
+	line-height: 1.25;
+}
+
+.aiwm-cs-list--cards .aiwm-cs-card .aiwm-cs-clip {
+	width: 100%;
+	max-width: 220px;
+}
+
+@container aiwm-cs-stack (min-width: 560px) {
+	.aiwm-cs-list--cards .aiwm-cs-card {
+		grid-template-columns: minmax(0, 180px) minmax(0, 1fr);
+	}
+
+	.aiwm-cs-list--cards .aiwm-cs-card .aiwm-cs-clip {
+		max-width: none;
+	}
+}
+
+@container aiwm-cs-stack (min-width: 900px) {
+	.aiwm-cs-list--cards .aiwm-cs-stack:not(.aiwm-cs-stack--live) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 24px;
+	}
+}
+
+/*
+ * With stack.js (aiwm-cs-stack--live): one card is open, the others stacked as compact cards (a small cover, the city
+ * and the question), each one target that opens in place. These rules follow the list's own width, not the screen's,
+ * so a theme with a sidebar gets the layout that fits: one column under 480px (the open card first), the stacked cards
+ * side by side under the open one up to 640px, and from 640px the open card on the left across the rows with the
+ * others stacked on the right. The open card keeps the cards' look: its cover beside its text once the card is 400px
+ * wide. The script also moves the open card first in the page, so Tab order matches what shows.
+ */
+.aiwm-cs-stack--live > li.is-open {
+	order: -1;
+}
+
+/* Room for a sticky header when an opened card is scrolled into view. */
+.aiwm-cs-stack--live > li {
+	scroll-margin-top: 96px;
+}
+
+.aiwm-cs-stack--live > li:not(.is-open) .aiwm-cs-parts {
+	display: none;
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--live > li.is-open .aiwm-cs-card {
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--live > li.is-open .aiwm-cs-clip {
+	max-width: 220px;
+}
+
+@container (min-width: 400px) {
+	.aiwm-cs-list--cards .aiwm-cs-stack--live > li.is-open .aiwm-cs-card {
+		grid-template-columns: minmax(0, 160px) minmax(0, 1fr);
+	}
+
+	.aiwm-cs-list--cards .aiwm-cs-stack--live > li.is-open .aiwm-cs-clip {
+		max-width: none;
+	}
+}
+
+@container (min-width: 560px) {
+	.aiwm-cs-list--cards .aiwm-cs-stack--live > li.is-open .aiwm-cs-card {
+		grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
+	}
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--live > li:not(.is-open) .aiwm-cs-card {
+	grid-template-columns: minmax(0, 64px) minmax(0, 1fr);
+	align-items: center;
+	gap: 14px;
+	padding: 12px 14px;
+	cursor: pointer;
+	transition: border-color 0.15s ease;
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--live > li:not(.is-open) .aiwm-cs-clip {
+	max-width: none;
+	border-radius: 10px;
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--live > li:not(.is-open) .aiwm-cs-play-icon {
+	transform: scale(0.5);
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--live > li:not(.is-open) .aiwm-cs-eyebrow {
+	margin-bottom: 4px;
+	font-size: 0.75rem;
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--live > li:not(.is-open) .aiwm-cs-card-title {
+	margin: 0;
+	font-size: var(--wp--preset--font-size--medium, 1rem);
+	line-height: 1.3;
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--live > li:not(.is-open) .aiwm-cs-card:hover,
+.aiwm-cs-list--cards .aiwm-cs-stack--live > li:not(.is-open) .aiwm-cs-card:focus-within {
+	border-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.aiwm-cs-list--cards .aiwm-cs-stack--live > li:not(.is-open) .aiwm-cs-card {
+		transition: none;
+	}
+}
+
+@container aiwm-cs-stack (min-width: 480px) {
+	.aiwm-cs-list--cards .aiwm-cs-stack--live {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.aiwm-cs-list--cards .aiwm-cs-stack--live > li.is-open {
+		grid-column: 1 / -1;
+	}
+}
+
+@container aiwm-cs-stack (min-width: 640px) {
+	.aiwm-cs-list--cards .aiwm-cs-stack--live {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 240px);
+		grid-template-rows: auto auto 1fr;
+		grid-auto-flow: row dense;
+		align-items: start;
+	}
+
+	.aiwm-cs-list--cards .aiwm-cs-stack--live > li.is-open {
+		grid-column: 1;
+		grid-row: 1 / span 3;
+	}
+
+	.aiwm-cs-list--cards .aiwm-cs-stack--live > li:not(.is-open) {
+		grid-column: 2;
+	}
+}
+
+@container aiwm-cs-stack (min-width: 960px) {
+	.aiwm-cs-list--cards .aiwm-cs-stack--live {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+	}
+}
