@@ -5,7 +5,7 @@ Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
 Requires Plugins: ai-with-me
-Stable tag: 0.4.0
+Stable tag: 0.4.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,9 @@ Case Studies is an add-on for AI With Me. It lets an AI app you connect draft a 
 The add-on writes drafts only. It never publishes a post.
 
 == Changelog ==
+
+= 0.4.1 =
+* The plugin names its author, Seth Shoultes, so WordPress's Plugins screen shows who made it.
 
 = 0.4.0 =
 * The cards layout is one row: the open case study wide on the left, and the other two as narrow columns on the right, each showing its video's cover with the title under it.
