@@ -56,6 +56,22 @@ class ListBlockTest extends WP_UnitTestCase {
 		$this->assertSame( '', trim( $this->render( array( 'location' => 'westside' ) ) ), 'a location with none renders nothing' );
 	}
 
+	public function test_a_list_filtered_to_one_place_does_not_repeat_it_on_each_card(): void {
+		$this->make( array( 'location' => 'Northside' ), array( 'post_date' => '2026-01-01 09:00:00' ) );
+		$this->make( array( 'location' => 'Northside' ), array( 'post_date' => '2026-02-01 09:00:00' ) );
+		$bad = array();
+		foreach ( array( 'row', 'cards' ) as $layout ) {
+			foreach ( array( 'northside' => 0, '' => 2 ) as $location => $eyebrows ) {
+				$html = $this->render( array( 'layout' => $layout, 'location' => $location ) );
+				$got  = substr_count( $html, '<p class="aiwm-cs-eyebrow">Northside</p>' );
+				if ( 2 !== substr_count( $html, 'class="aiwm-cs-card"' ) || $got !== $eyebrows ) {
+					$bad[] = "$layout, location \"$location\": $got eyebrows, want $eyebrows";
+				}
+			}
+		}
+		$this->assertSame( array(), $bad );
+	}
+
 	public function test_a_loosely_typed_location_still_matches_its_term(): void {
 		$north = $this->make( array( 'location' => 'Northside' ) );
 		$this->make( array( 'location' => 'Southside' ) );
@@ -406,7 +422,7 @@ class ListBlockTest extends WP_UnitTestCase {
 			'each build of the script has its own address, past a CDN that keeps ?ver= URLs'
 		);
 		$this->assertSame(
-			'0.3.0.' . filemtime( dirname( __DIR__, 2 ) . '/blocks/case-study-list/style.css' ),
+			'0.4.0.' . filemtime( dirname( __DIR__, 2 ) . '/blocks/case-study-list/style.css' ),
 			wp_styles()->query( generate_block_asset_handle( ListBlock::NAME, 'style' ), 'registered' )->ver,
 			'and so has each build of the stylesheet'
 		);
@@ -422,19 +438,20 @@ class ListBlockTest extends WP_UnitTestCase {
 		}
 	}
 
-	public function test_the_stack_stylesheet_opens_one_card_on_the_left_and_stacks_the_rest(): void {
+	public function test_the_stack_stylesheet_opens_one_card_wide_and_the_rest_as_narrow_columns(): void {
 		$css = (string) file_get_contents( dirname( __DIR__, 2 ) . '/blocks/case-study-list/style.css' );
 		// With no script: every card shows whole, one column, two across from 900px of list.
 		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-stack \{\s*display: grid;\s*grid-template-columns: minmax\(0, 1fr\);/', $css );
 		$this->assertMatchesRegularExpression( '/@container aiwm-cs-stack \(min-width: 900px\) \{\s*\.aiwm-cs-list--cards \.aiwm-cs-stack:not\(\.aiwm-cs-stack--live\) \{\s*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/', $css );
 		// With it, by the list's own width (a theme with a sidebar leaves it narrow on a wide screen).
 		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \{\s*container: aiwm-cs-stack \/ inline-size;/', $css );
-		$this->assertMatchesRegularExpression( '/\.aiwm-cs-stack--live > li\.is-open \{\s*order: -1;/', $css, 'in one column the open card is first' );
+		$this->assertStringNotContainsString( 'order: -1', $css, 'in a stack the cards keep their order and open in place' );
 		$this->assertMatchesRegularExpression( '/\.aiwm-cs-stack--live > li:not\(\.is-open\) \.aiwm-cs-parts \{\s*display: none;/', $css );
-		// From 640px of list: the open card on the left across the rows, the others stacked on the right at the top.
-		$this->assertMatchesRegularExpression( '/@container aiwm-cs-stack \(min-width: 640px\) \{\s*\.aiwm-cs-list--cards \.aiwm-cs-stack--live \{\s*grid-template-columns: minmax\(0, 1fr\) minmax\(0, 240px\);\s*grid-template-rows: auto auto 1fr;/', $css );
-		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-stack--live > li\.is-open \{\s*grid-column: 1;\s*grid-row: 1 \/ span 3;/', $css );
-		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-stack--live > li:not\(\.is-open\) \{\s*grid-column: 2;/', $css );
+		// From 640px of list (stack.js sets the row class): one row of one height, the open card wide, the others narrow columns.
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-stack--row \{[^}]*display: flex;[^}]*min-height: var\(--aiwm-cs-row-height, auto\);/', $css );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-stack--row > li \{\s*flex: 0 0 var\(--aiwm-cs-narrow\);/', $css );
+		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-stack--row > li\.is-open \{\s*flex-basis: calc\(100% - var\(--aiwm-cs-others, 2\)/', $css );
+		$this->assertDoesNotMatchRegularExpression( '/grid-column: 2|grid-row: 1 \/ span 3/', $css, "0.3.0's stacked column on the right is gone" );
 		$this->assertStringNotContainsString( 'aiwm-cs-more', $css, 'the "More jobs" rules are gone with it' );
 		$this->assertDoesNotMatchRegularExpression( '/@media \(min-width: (640|1024)px\)/', $css, 'the cards layout follows the list, not the screen' );
 		$this->assertMatchesRegularExpression( '/\.aiwm-cs-list--cards \.aiwm-cs-card-title \{\s*font-size: min\(var\(--wp--preset--font-size--large, 1\.5rem\), 1\.5rem\);/', $css, 'a card title never outgrows the heading' );
@@ -475,6 +492,38 @@ class ListBlockTest extends WP_UnitTestCase {
 		wp_dequeue_script( Block::SWAP );
 		$this->assertStringContainsString( 'aiwm-cs-single', $html );
 		$this->assertSame( $names, array_column( self::video_objects( $html ), 'name' ), 'the single view prints its post, and the list skips it' );
+	}
+
+	public function test_review_notes_print_only_where_the_site_turns_them_on(): void {
+		$this->make( array() );
+		$page = '<!-- wp:paragraph {"className":"aiwm-cs-review-note"} --><p class="aiwm-cs-review-note">Review note: framed for the reviewer.</p><!-- /wp:paragraph -->'
+			. '<!-- wp:paragraph {"className":"is-style-x aiwm-cs-review-note"} --><p class="is-style-x aiwm-cs-review-note">Second note.</p><!-- /wp:paragraph -->'
+			. '<!-- wp:paragraph {"className":"aiwm-cs-review-notes"} --><p class="aiwm-cs-review-notes">A look-alike class.</p><!-- /wp:paragraph -->'
+			. '<!-- wp:paragraph --><p>Plain words.</p><!-- /wp:paragraph -->'
+			. '<!-- wp:' . ListBlock::NAME . ' {"layout":"cards"} /-->';
+		$on  = static fn() => true;
+		$bad = array();
+		$this->assertFalse( defined( 'AIWM_CS_REVIEW_NOTES' ), 'the test site has not turned notes on' );
+		foreach ( array( 'default' => null, 'filter on' => $on ) as $name => $filter ) {
+			if ( $filter ) {
+				add_filter( 'ai_with_me_case_studies_review_notes', $filter );
+			}
+			$html = do_blocks( $page );
+			remove_filter( 'ai_with_me_case_studies_review_notes', $on );
+			$want = array(
+				'Review note: framed for the reviewer.' => (bool) $filter,
+				'Second note.'                          => (bool) $filter,
+				'A look-alike class.'                   => true,
+				'Plain words.'                          => true,
+				'class="aiwm-cs-card"'                  => true,
+			);
+			foreach ( $want as $text => $shown ) {
+				if ( str_contains( $html, $text ) !== $shown ) {
+					$bad[] = "$name: \"$text\" " . ( $shown ? 'missing' : 'printed' );
+				}
+			}
+		}
+		$this->assertSame( array(), $bad );
 	}
 
 	public function test_one_card_has_no_region_and_no_script(): void {

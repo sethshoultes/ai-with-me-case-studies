@@ -2,8 +2,8 @@
 /**
  * The "Case study list" block (direction A): a kicker, a heading, an intro and a banner over case-study cards, newest
  * (or oldest) first, optionally from one location. `layout` "row" (the default) puts them in a sideways scroll row;
- * "cards" shows at most three: the first open on the left, the others stacked to its right, each opening in place
- * (Cards::stack()). Dynamic: render.php calls render(), so a new case study shows
+ * "cards" shows at most three: the first open and wide on the left, the others narrow columns on its right
+ * that open into the wide spot (a stack on a narrow list; Cards::stack()). Dynamic: render.php calls render(), so a new case study shows
  * at once. The posts come only from Related::visible(), so a draft, a private, password or locked post never shows.
  *
  * @package AIWithMeCaseStudies
@@ -99,7 +99,8 @@ final class ListBlock {
 		foreach ( Related::visible( $ids, $count ) as $id ) {
 			$post = get_post( $id );
 			$own  = $post instanceof \WP_Post ? Block::attrs_of( $post ) ?? array() : array();
-			$card = $post instanceof \WP_Post ? Cards::card( $post, $own ) : '';
+			// A list filtered to one place names it already: its cards don't repeat it.
+			$card = $post instanceof \WP_Post ? Cards::card( $post, $own, '' === $location ) : '';
 			if ( '' !== $card ) {
 				$cards[] = $card;
 				$posts[] = array( $post, $own );

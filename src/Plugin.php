@@ -18,6 +18,15 @@ final class Plugin {
 	/** The feature contract version the Tasks add-on asks for; this add-on asks for the same. */
 	public const MIN_CORE_CONTRACT = 4;
 
+	/**
+	 * The class (the block's "Additional CSS class") that marks a block as a review note: words for whoever reviews a
+	 * test copy of a page, never for a live site's visitors. Such a block prints only on a site that turns notes on.
+	 */
+	public const REVIEW_NOTE = 'aiwm-cs-review-note';
+
+	/** The filter that answers whether review notes print; its default is the AIWM_CS_REVIEW_NOTES constant, else off. */
+	public const REVIEW_NOTES_FILTER = 'ai_with_me_case_studies_review_notes';
+
 	public static function boot(): void {
 		add_action( 'plugins_loaded', array( self::class, 'start' ) );
 	}
@@ -41,6 +50,8 @@ final class Plugin {
 
 	/** With no problem, hooks the scroller's assets, the two blocks, the location taxonomy and its upgrade, the case-study query and the feature; with one, shows it and hooks nothing. */
 	public static function hook( ?string $problem ): void {
+		// Whatever core can take: a review note never reaches a live site's visitors.
+		add_filter( 'render_block', array( self::class, 'review_note' ), 10, 2 );
 		if ( null === $problem ) {
 			add_action( 'init', array( Cards::class, 'register' ) ); // Before the blocks, whose styles list the scroller's.
 			add_action( 'init', array( Block::class, 'register' ) );
@@ -93,6 +104,26 @@ final class Plugin {
 			return __( 'AI With Me Case Studies needs AI With Me 0.4.16 or later, and has not added its feature. Update AI With Me.', 'ai-with-me-case-studies' );
 		}
 		return null;
+	}
+
+	/** Whether review notes print: only where the site turns them on (AIWM_CS_REVIEW_NOTES, or the filter). Off by default. */
+	public static function review_notes_on(): bool {
+		return (bool) apply_filters( self::REVIEW_NOTES_FILTER, defined( 'AIWM_CS_REVIEW_NOTES' ) && true === constant( 'AIWM_CS_REVIEW_NOTES' ) );
+	}
+
+	/**
+	 * On render_block: a block marked as a review note (REVIEW_NOTE among its classes) prints nothing unless review notes
+	 * are on. Every other block passes as it is.
+	 *
+	 * @param string $content The block's markup.
+	 * @param array  $block   The parsed block.
+	 */
+	public static function review_note( $content, $block ) {
+		$class = is_array( $block ) && isset( $block['attrs']['className'] ) && is_string( $block['attrs']['className'] ) ? $block['attrs']['className'] : '';
+		if ( '' === $class || ! in_array( self::REVIEW_NOTE, preg_split( '/\s+/', trim( $class ) ), true ) ) {
+			return $content;
+		}
+		return self::review_notes_on() ? $content : '';
 	}
 
 	/** On aiwm_register_features. */

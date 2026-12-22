@@ -11,5 +11,5 @@ defined( 'ABSPATH' ) || exit;
 
 return array(
 	'dependencies' => array( 'ai-with-me-case-studies-video-case-study-view-script' ),
-	'version'      => '0.3.0',
+	'version'      => '0.4.0',
 );

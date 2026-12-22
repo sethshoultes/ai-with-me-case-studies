@@ -99,16 +99,17 @@ final class Cards {
 	 * One case study as a card: the click-to-load cover, the location as an eyebrow, the title linking to the post, and
 	 * the three parts shortened. Empty when the video fails the rules. Every value is escaped here.
 	 *
-	 * @param \WP_Post $post  The case study.
-	 * @param array    $attrs Its block's attributes (Block::attrs_of()).
+	 * @param \WP_Post $post    The case study.
+	 * @param array    $attrs   Its block's attributes (Block::attrs_of()).
+	 * @param bool     $eyebrow Whether to show the location: false in a list already filtered to one place, which says it.
 	 */
-	public static function card( \WP_Post $post, array $attrs ): string {
+	public static function card( \WP_Post $post, array $attrs, bool $eyebrow = true ): string {
 		$video = Video::parse( isset( $attrs['video'] ) && is_array( $attrs['video'] ) ? $attrs['video'] : array(), Video::ANY_READER );
 		if ( null === $video ) {
 			return '';
 		}
 		$body     = '';
-		$location = Block::text( $attrs, 'location' );
+		$location = $eyebrow ? Block::text( $attrs, 'location' ) : '';
 		if ( '' !== $location && ! preg_match( '/[\r\n]/', $location ) ) {
 			$body .= '<p class="aiwm-cs-eyebrow">' . esc_html( Block::decode( $location ) ) . '</p>';
 		}
@@ -131,8 +132,8 @@ final class Cards {
 
 	/**
 	 * Cards as one plain list for the list block's "cards" layout. Every card renders whole, so with
-	 * no script each shows in full and its links work; with two or more, stack.js opens the first, stacks the others
-	 * beside it, and opens a stacked one in place on a click, a tap, Enter or Space (or a hover with a fine pointer).
+	 * no script each shows in full and its links work; with two or more, stack.js opens the first, wide, with the
+	 * others as narrow columns beside it, and opens a column on a click, a tap, Enter or Space (or a hover with a fine pointer).
 	 * Items are markup already escaped; the caller passes at most STACK_MAX.
 	 *
 	 * @param string[] $items One card each.
