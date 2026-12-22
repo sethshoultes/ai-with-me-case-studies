@@ -14,6 +14,7 @@ use AIWithMeCaseStudies\Location;
 use AIWithMeCaseStudies\Plugin;
 use AIWithMeCaseStudies\Related;
 use AIWithMeCaseStudies\Tools;
+use AIWithMeCaseStudies\VideoSchema;
 
 class PluginTest extends WP_UnitTestCase {
 
@@ -89,6 +90,7 @@ class PluginTest extends WP_UnitTestCase {
 			array( 'wp_after_insert_post', array( Location::class, 'sync' ) ),
 			array( 'posts_where', array( Related::class, 'where' ) ),
 			array( 'clean_post_cache', array( Related::class, 'forget' ) ),
+			array( 'wp', array( VideoSchema::class, 'reset' ) ),
 		);
 		foreach ( $hooks as $hook ) {
 			remove_action( $hook[0], $hook[1] );

@@ -16,9 +16,33 @@ final class Cards {
 	/** The handle of the scroller's script and of its style. */
 	public const SCROLLER = 'aiwm-cs-scroller';
 
-	/** On init: the scroller's style (both block.json files list it) and its script (enqueued by scroller()). */
+	/** The handle of the cards layout's stack script (stack()). */
+	public const STACK = 'aiwm-cs-stack';
+
+	/** The most cards the "cards" layout shows. */
+	public const STACK_MAX = 3;
+
+	/**
+	 * On init: the scroller's style (both block.json files list it) and its script (enqueued by scroller()), and the
+	 * stack's script (enqueued by stack()). The stack plays the open card's video in place, so it depends on the video
+	 * block's click-to-load script, which register_block_type() registers from that block's viewScript.
+	 */
 	public static function register(): void {
 		$base  = plugin_dir_url( AIWM_CASE_STUDIES_FILE ) . 'assets/';
+		$stack = require dirname( AIWM_CASE_STUDIES_FILE ) . '/assets/stack.asset.php';
+		// The file's time joins the version, so a site behind a CDN that keeps ?ver= URLs for years gets a new address
+		// for each build of the script, not only for each version (a test copy runs builds before a release).
+		$mtime = filemtime( dirname( AIWM_CASE_STUDIES_FILE ) . '/assets/stack.js' );
+		wp_register_script(
+			self::STACK,
+			$base . 'stack.js',
+			$stack['dependencies'],
+			$stack['version'] . ( false !== $mtime ? '.' . $mtime : '' ),
+			array(
+				'in_footer' => true,
+				'strategy'  => 'defer',
+			)
+		);
 		$asset = require dirname( AIWM_CASE_STUDIES_FILE ) . '/assets/scroller.asset.php';
 		wp_register_style( self::SCROLLER, $base . 'scroller.css', array(), $asset['version'] );
 		wp_register_script(
@@ -75,16 +99,17 @@ final class Cards {
 	 * One case study as a card: the click-to-load cover, the location as an eyebrow, the title linking to the post, and
 	 * the three parts shortened. Empty when the video fails the rules. Every value is escaped here.
 	 *
-	 * @param \WP_Post $post  The case study.
-	 * @param array    $attrs Its block's attributes (Block::attrs_of()).
+	 * @param \WP_Post $post    The case study.
+	 * @param array    $attrs   Its block's attributes (Block::attrs_of()).
+	 * @param bool     $eyebrow Whether to show the location: false in a list already filtered to one place, which says it.
 	 */
-	public static function card( \WP_Post $post, array $attrs ): string {
+	public static function card( \WP_Post $post, array $attrs, bool $eyebrow = true ): string {
 		$video = Video::parse( isset( $attrs['video'] ) && is_array( $attrs['video'] ) ? $attrs['video'] : array(), Video::ANY_READER );
 		if ( null === $video ) {
 			return '';
 		}
 		$body     = '';
-		$location = Block::text( $attrs, 'location' );
+		$location = $eyebrow ? Block::text( $attrs, 'location' ) : '';
 		if ( '' !== $location && ! preg_match( '/[\r\n]/', $location ) ) {
 			$body .= '<p class="aiwm-cs-eyebrow">' . esc_html( Block::decode( $location ) ) . '</p>';
 		}
@@ -103,6 +128,25 @@ final class Cards {
 		}
 		return '<article class="aiwm-cs-card"><figure class="aiwm-cs-clip"><div class="aiwm-cs-frame">' . Block::cover( $video, $attrs ) . '</div></figure>'
 			. '<div class="aiwm-cs-card-body">' . $body . '</div></article>';
+	}
+
+	/**
+	 * Cards as one plain list for the list block's "cards" layout. Every card renders whole, so with
+	 * no script each shows in full and its links work; with two or more, stack.js opens the first, wide, with the
+	 * others as narrow columns beside it, and opens a column on a click, a tap, Enter or Space (or a hover with a fine pointer).
+	 * Items are markup already escaped; the caller passes at most STACK_MAX.
+	 *
+	 * @param string[] $items One card each.
+	 */
+	public static function stack( array $items ): string {
+		$list = '<ul class="aiwm-cs-items aiwm-cs-stack">';
+		foreach ( $items as $item ) {
+			$list .= '<li>' . $item . '</li>';
+		}
+		if ( count( $items ) > 1 ) {
+			wp_enqueue_script( self::STACK );
+		}
+		return $list . '</ul>';
 	}
 
 	/**

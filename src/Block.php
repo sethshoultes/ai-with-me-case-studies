@@ -148,6 +148,23 @@ final class Block {
 	}
 
 	/**
+	 * What render.php prints: render() through Cards::allowed_html(), then the post's VideoObject (VideoSchema), which
+	 * is outside the kses pass as kses would strip the script tag; its JSON can't close the tag. Nothing when the block
+	 * renders nothing or has no post.
+	 *
+	 * @param array $attrs   The block's attributes, as the render file gets them.
+	 * @param int   $post_id The post the block renders for (its `postId` context), 0 when unknown.
+	 */
+	public static function output( array $attrs, int $post_id = 0 ): string {
+		$html = wp_kses( self::render( $attrs, $post_id ), Cards::allowed_html() );
+		$post = $post_id > 0 ? get_post( $post_id ) : null;
+		if ( '' === trim( $html ) || ! $post instanceof \WP_Post ) {
+			return $html;
+		}
+		return $html . VideoSchema::script( $post, $attrs );
+	}
+
+	/**
 	 * What the block renders: the single view with its Related jobs column when this is the queried post's own block and
 	 * the first one this request (single_mode()), else 0.1.0's layout (pane()).
 	 *
@@ -280,12 +297,15 @@ final class Block {
 		return $html . '</div>';
 	}
 
-	/** The rendered headings of the three parts, translated, keyed as PARTS. The layout and the cards both use them. */
+	/**
+	 * The rendered headings of the three parts, translated, keyed as PARTS. The layout and the cards both use them. The
+	 * saved fallback keeps its own words (FALLBACK_LABELS), as changing saved markup would make old blocks invalid.
+	 */
 	public static function headings(): array {
 		return array(
-			'problem' => __( 'What happened', 'ai-with-me-case-studies' ),
-			'work'    => __( 'What the technician did', 'ai-with-me-case-studies' ),
-			'take'    => __( 'Expert’s take', 'ai-with-me-case-studies' ),
+			'problem' => __( 'Problem', 'ai-with-me-case-studies' ),
+			'work'    => __( 'Solution', 'ai-with-me-case-studies' ),
+			'take'    => __( 'Result', 'ai-with-me-case-studies' ),
 		);
 	}
 

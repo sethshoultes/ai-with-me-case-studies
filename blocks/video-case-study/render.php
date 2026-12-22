@@ -1,7 +1,8 @@
 <?php
 /**
- * The block's render file. Block::render escapes every value; Cards::allowed_html() is the second net, and keeps the
- * single view's tabindex, which wp_kses_post would drop.
+ * The block's render file. Block::output() runs Block::render(), which escapes every value, through
+ * Cards::allowed_html() as a second net (it keeps the single view's tabindex, which wp_kses_post would drop), then adds
+ * the post's VideoObject as JSON-LD that can't close its script tag.
  *
  * @package AIWithMeCaseStudies
  *
@@ -11,4 +12,4 @@
 
 defined( 'ABSPATH' ) || exit;
 
-echo wp_kses( \AIWithMeCaseStudies\Block::render( $attributes, (int) ( $block->context['postId'] ?? 0 ) ), \AIWithMeCaseStudies\Cards::allowed_html() );
+echo \AIWithMeCaseStudies\Block::output( $attributes, (int) ( $block->context['postId'] ?? 0 ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses() inside output(), plus JSON-LD from wp_json_encode() with JSON_HEX_TAG.

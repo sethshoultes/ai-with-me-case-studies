@@ -46,7 +46,7 @@
 
 .aiwm-cs-scroller:focus-visible {
 	outline: 3px solid var(--wp--preset--color--contrast, CanvasText);
-	outline-offset: 4px;
+	outline-offset: -2px; /* Inside the 6px padding: 4px out from the cards, clear of the heading above and the buttons below. */
 }
 
 /*

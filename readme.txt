@@ -5,7 +5,7 @@ Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
 Requires Plugins: ai-with-me
-Stable tag: 0.2.2
+Stable tag: 0.4.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,11 +13,27 @@ Lets AI apps draft video case-study blog posts in one template.
 
 == Description ==
 
-Case Studies is an add-on for AI With Me. It lets an AI app you connect draft a blog post in one template: a video case study with the problem, the work done and the outcome.
+Case Studies is an add-on for AI With Me. It lets an AI app you connect draft a blog post in one template: a video case study titled with the customer's question, told as Problem, Solution and Result.
 
 The add-on writes drafts only. It never publishes a post.
 
 == Changelog ==
+
+= 0.4.0 =
+* The cards layout is one row: the open case study wide on the left, and the other two as narrow columns on the right, each showing its video's cover with the title under it.
+* Clicking a column, or resting the mouse on it for a moment, moves it into the wide spot, and the one that was open takes its column. The row keeps the same height whichever case study is open.
+* A video plays only in the open case study: pressing play on a column opens it first.
+* On a phone, or wherever the list is narrow, the case studies stack: the first is open, and tapping another opens it and closes the one that was open.
+* The videos line up on the row's middle line. The open case study's video is larger, and a column's title breaks only between words.
+* A column shows the site's accent colour and a light shadow when the mouse rests on it or the keyboard reaches it. A theme can set that colour with --aiwm-cs-accent.
+* A list filtered to one place no longer repeats the place's name on each card.
+* With reduced motion turned on, the columns change width without animating.
+* A block given the class aiwm-cs-review-note shows only on a site that turns review notes on with define( 'AIWM_CS_REVIEW_NOTES', true ); in wp-config.php. It is hidden everywhere else.
+
+= 0.3.0 =
+* The cards layout shows at most three case studies. The first shows open, with its video and Problem, Solution and Result, and the other two sit beside it (below it on a phone).
+* Clicking or tapping one of the other two opens it in the same place, with no new page; with a mouse, resting on it does too. Enter or Space opens it from the keyboard.
+* Only the open card's video plays: opening another card stops the one that was playing.
 
 = 0.2.2 =
 * With the keyboard, a job card that is cut off at the edge of its row scrolls fully into view when it takes focus, and the row stays still when focus moves on to Previous and Next.

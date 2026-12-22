@@ -1,7 +1,8 @@
 <?php
 /**
- * The list block's render file. ListBlock::render escapes every value; Cards::allowed_html() is the second net, and
- * keeps the scroll region's tabindex, which wp_kses_post would drop.
+ * The list block's render file. ListBlock::output() runs ListBlock::render(), which escapes every value, through
+ * Cards::allowed_html() as a second net (it keeps the scroll region's tabindex, which wp_kses_post would drop), then adds
+ * one VideoObject per card as JSON-LD that can't close its script tag.
  *
  * @package AIWithMeCaseStudies
  *
@@ -10,4 +11,4 @@
 
 defined( 'ABSPATH' ) || exit;
 
-echo wp_kses( \AIWithMeCaseStudies\ListBlock::render( $attributes ), \AIWithMeCaseStudies\Cards::allowed_html() );
+echo \AIWithMeCaseStudies\ListBlock::output( $attributes ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses() inside output(), plus JSON-LD from wp_json_encode() with JSON_HEX_TAG.

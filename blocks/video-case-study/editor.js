@@ -130,9 +130,9 @@
 
 	var FIELDS = [
 		[ 'location', __( 'Location', 'ai-with-me-case-studies' ), 60, false ],
-		[ 'problem', __( 'What happened', 'ai-with-me-case-studies' ), 600, true ],
-		[ 'work', __( 'What the technician did', 'ai-with-me-case-studies' ), 600, true ],
-		[ 'take', __( 'Expert’s take', 'ai-with-me-case-studies' ), 600, true ],
+		[ 'problem', __( 'Problem', 'ai-with-me-case-studies' ), 600, true ],
+		[ 'work', __( 'Solution', 'ai-with-me-case-studies' ), 600, true ],
+		[ 'take', __( 'Result', 'ai-with-me-case-studies' ), 600, true ],
 		[ 'writeup', __( 'Write-up', 'ai-with-me-case-studies' ), 4000, true ],
 	];
 

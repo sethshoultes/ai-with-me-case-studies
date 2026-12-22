@@ -17,6 +17,13 @@ class SingleViewTest extends WP_UnitTestCase {
 
 	private const SWAP = 'aiwm-cs-swap';
 
+	/** 0.1.0's rendered headings and the ones the layout shows now. The saved fallback keeps the old words. */
+	private const HEADINGS_NOW = array(
+		'<h2>What happened</h2>'           => '<h2>Problem</h2>',
+		'<h2>What the technician did</h2>' => '<h2>Solution</h2>',
+		'<h2>Expert’s take</h2>'           => '<h2>Result</h2>',
+	);
+
 	public function set_up(): void {
 		parent::set_up();
 		Block::reset_single();
@@ -117,7 +124,8 @@ class SingleViewTest extends WP_UnitTestCase {
 				$html = Block::render( $attrs, $own );
 				$html = str_replace( array( $upload, set_url_scheme( $upload, 'http' ) ), '{UPLOADS}', $html );
 				$html = preg_replace( '/wp-image-\d+/', 'wp-image-{ID}', (string) $html );
-				$this->assertSame( $case['html'], $html, $case['name'] . ' on ' . $label );
+				// The fixture is 0.1.0's markup as captured; only the rendered headings have changed since.
+				$this->assertSame( strtr( $case['html'], self::HEADINGS_NOW ), $html, $case['name'] . ' on ' . $label );
 			}
 		}
 	}
@@ -190,7 +198,8 @@ class SingleViewTest extends WP_UnitTestCase {
 		$looped          = do_blocks( $loop );
 		$GLOBALS['post'] = get_post( $here );
 
-		$this->assertSame( 2, substr_count( $main . $looped, 'A homeowner heard a bang.' ), 'the loop shows the same post' );
+		$this->assertSame( 2, substr_count( self::without_schema( $main . $looped ), 'A homeowner heard a bang.' ), 'the loop shows the same post' );
+		$this->assertCount( 1, self::video_objects( $main . $looped ), 'one VideoObject for the post, however often it shows' );
 		$this->assertSame( 1, substr_count( $main . $looped, 'class="aiwm-cs-single alignwide"' ) );
 	}
 
@@ -286,8 +295,10 @@ class SingleViewTest extends WP_UnitTestCase {
 		$here   = $this->make( array( 'poster' => $poster ), array( 'post_date' => '2026-03-01 09:00:00' ) );
 		$this->make( array( 'poster' => $poster ), array( 'post_date' => '2026-02-01 09:00:00' ) );
 
-		$html  = $this->view( $here );
+		$with  = $this->view( $here );
+		$html  = self::without_schema( $with );
 		$aside = substr( $html, (int) strpos( $html, '<aside' ) );
+		$this->assertCount( 1, self::video_objects( $with ), 'its VideoObject names YouTube too, and loads nothing' );
 
 		$this->assertStringContainsString( 'cover.jpg', $aside, 'Related shows the poster' );
 		$this->assertStringNotContainsStringIgnoringCase( 'iframe', $html );
