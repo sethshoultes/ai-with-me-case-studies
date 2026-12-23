@@ -124,8 +124,9 @@ class SingleViewTest extends WP_UnitTestCase {
 				$html = Block::render( $attrs, $own );
 				$html = str_replace( array( $upload, set_url_scheme( $upload, 'http' ) ), '{UPLOADS}', $html );
 				$html = preg_replace( '/wp-image-\d+/', 'wp-image-{ID}', (string) $html );
-				// The fixture is 0.1.0's markup as captured; only the rendered headings have changed since.
-				$this->assertSame( strtr( $case['html'], self::HEADINGS_NOW ), $html, $case['name'] . ' on ' . $label );
+				// The fixture is 0.1.0's markup as captured; since then the rendered headings and the play link's label have changed.
+				$now = self::HEADINGS_NOW + array( '>Play the video<' => '>Play the video: ' . get_post( $own )->post_title . '<' );
+				$this->assertSame( strtr( $case['html'], $now ), $html, $case['name'] . ' on ' . $label );
 			}
 		}
 	}
@@ -272,6 +273,21 @@ class SingleViewTest extends WP_UnitTestCase {
 		$this->assertFalse( wp_script_is( Cards::SCROLLER, 'enqueued' ) );
 		$this->assertTrue( wp_script_is( self::SWAP, 'registered' ), 'registered, so a single view can enqueue it' );
 		$this->assertSame( array( Cards::SCROLLER ), wp_scripts()->registered[ self::SWAP ]->deps );
+	}
+
+	public function test_each_play_link_names_its_case_study(): void {
+		$here  = $this->make( array(), array( 'post_title' => "Why won't my door <em>close</em> & lock?" ) );
+		$there = $this->make( array(), array( 'post_title' => 'A loud bang' ) );
+		$attrs = array( 'video' => array( 'url' => 'https://www.youtube.com/watch?v=AbCdEfGhIjK' ) );
+
+		$this->assertStringContainsString( '<span class="screen-reader-text">Play the video: Why won’t my door close &amp; lock?</span></a>', Block::lead( $attrs, $here ) );
+		$this->assertStringContainsString( '>Play the video: A loud bang</span></a>', Block::lead( $attrs, $there ) );
+
+		// The form's preview knows no post, so it must not borrow the title of whichever post is current.
+		$this->go_to( get_permalink( $there ) );
+		the_post();
+		$this->assertStringContainsString( '>Play the video</span></a>', Block::lead( $attrs ) );
+		$this->assertStringNotContainsString( 'loud bang', Block::content( $attrs ), 'the saved content has no label' );
 	}
 
 	public function test_the_title_is_the_displayed_one(): void {

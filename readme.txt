@@ -5,7 +5,7 @@ Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
 Requires Plugins: ai-with-me
-Stable tag: 0.5.1
+Stable tag: 0.6.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,18 @@ Case Studies is an add-on for AI With Me. It lets an AI app you connect draft a 
 
 The add-on writes drafts only. It never publishes a post.
 
+**YouTube**
+
+A page with a case study loads nothing from YouTube until a visitor clicks play. When you save a case study with a YouTube video and choose no picture, your site copies the video's picture from YouTube (i.ytimg.com) to your Media Library, once, and shows that. YouTube gets the video's id and, as with any web request, sees your server's address. Choose a picture yourself and nothing is copied.
+
 == Changelog ==
+
+= 0.6.0 =
+* A YouTube video with no chosen picture shows the video's own picture instead of a blank box. Your site copies it from YouTube to your Media Library when you save the case study. Case studies you already have get theirs the next time you save them.
+* YouTube videos play on sites that showed "Error 153" instead.
+* In the cards layout, a card widens where it is, with a slow fade. The other cards narrow and no longer change places, and the page below no longer jumps.
+* Wide pictures are sharp on cards.
+* Someone using a screen reader hears which case study each play button belongs to.
 
 = 0.5.1 =
 * Someone using a keyboard can see when a video is selected.

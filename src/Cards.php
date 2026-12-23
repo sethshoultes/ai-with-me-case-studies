@@ -110,12 +110,12 @@ final class Cards {
 	 * @param bool     $eyebrow Whether to show the location: false in a list already filtered to one place, which says it.
 	 */
 	public static function card( \WP_Post $post, array $attrs, bool $eyebrow = true ): string {
-		return self::markup( Block::display_title( $post->ID ), (string) get_permalink( $post ), $attrs, $eyebrow );
+		return self::markup( Block::display_title( $post->ID ), (string) get_permalink( $post ), $attrs, $eyebrow, $post->ID );
 	}
 
-	/** A card from its parts, for card() and for the editor's preview, whose title may not be saved yet. */
-	public static function markup( string $title, string $link, array $attrs, bool $eyebrow = true ): string {
-		$lead = Block::lead( $attrs );
+	/** A card from its parts, for card() and for the editor's preview, whose title may not be saved yet and which has no post id. */
+	public static function markup( string $title, string $link, array $attrs, bool $eyebrow = true, int $post_id = 0 ): string {
+		$lead = Block::lead( $attrs, $post_id );
 		if ( '' === $lead ) {
 			return '';
 		}

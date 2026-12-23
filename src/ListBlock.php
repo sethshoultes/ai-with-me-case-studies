@@ -2,8 +2,8 @@
 /**
  * The "Case study list" block (direction A): a kicker, a heading, an intro and a banner over case-study cards, newest
  * (or oldest) first, optionally from one location. `layout` "row" (the default) puts them in a sideways scroll row;
- * "cards" shows at most three: the first open and wide on the left, the others narrow columns on its right
- * that open into the wide spot (a stack on a narrow list; Cards::stack()). Dynamic: render.php calls render(), so a new case study shows
+ * "cards" shows at most three in one row, the first open and wide and the others narrow columns, each card widening
+ * where it sits when opened (a stack on a narrow list; Cards::stack()). Dynamic: render.php calls render(), so a new case study shows
  * at once. The posts come only from Related::visible(), so a draft, a private, password or locked post never shows.
  *
  * @package AIWithMeCaseStudies

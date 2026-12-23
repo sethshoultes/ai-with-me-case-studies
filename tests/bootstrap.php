@@ -26,6 +26,14 @@ tests_add_filter(
 	static fn( $active ) => array_values( array_unique( array_merge( (array) $active, array( 'ai-with-me-case-studies/ai-with-me-case-studies.php' ) ) ) )
 );
 
+// No test reaches YouTube: a saved case study asks it for the video's picture (Stills). StillsTest answers for it.
+tests_add_filter(
+	'pre_http_request',
+	static fn( $pre, $args, $url ) => str_starts_with( $url, 'https://i.ytimg.com/' ) ? new WP_Error( 'no_network', 'not in a test' ) : $pre,
+	10,
+	3
+);
+
 require $aiwm_tests_dir . '/includes/bootstrap.php';
 require __DIR__ . '/Support/McpRequests.php';
 require __DIR__ . '/Support/CaseStudies.php';

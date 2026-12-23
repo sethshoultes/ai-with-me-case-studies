@@ -67,6 +67,7 @@ final class Plugin {
 			add_filter( 'rest_term_search_query', array( Location::class, 'rest_search' ), 10, 2 );
 			add_action( 'wp_loaded', array( Location::class, 'forget_archive_rules' ) );
 			add_action( 'wp_after_insert_post', array( Location::class, 'sync' ) );
+			add_action( 'wp_after_insert_post', array( Stills::class, 'save' ), 10, 2 );
 			add_filter( 'posts_where', array( Related::class, 'where' ), 10, 2 );
 			add_action( 'clean_post_cache', array( Related::class, 'forget' ), 10, 2 );
 			add_action( 'aiwm_register_features', array( self::class, 'register' ) );

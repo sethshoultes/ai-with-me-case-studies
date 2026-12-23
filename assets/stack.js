@@ -2,16 +2,18 @@
  * The cards layout as a horizontal accordion. The list renders every card whole, so with this script off each one shows
  * in full and its links work. The script opens the first card and closes the others.
  *
- * In a list 640px wide or more (its own width, not the screen's) the cards sit in one row: the open card wide on the
- * left, each closed card a narrow column on the right with its cover and its title under it. Opening a column swaps it
- * with the open card, so the opened card takes the wide spot and the one that was open takes its column, and Tab order
- * matches what shows. The row keeps one height whichever card is open: the script measures the row with each card
- * open and holds the tallest. In a narrower list the cards stack, and opening one opens it in place and closes the other.
+ * In a list 640px wide or more (its own width, not the screen's) the cards sit in one row, each in its own place: the
+ * open card wide and the others narrow columns with their cover and their title under it. Opening a column widens it
+ * where it sits and narrows the others; no card ever changes places, so Tab order is the order shown. The row keeps
+ * one height whichever card is open: the script measures the row with each card open and holds the tallest. In a
+ * narrower list the cards stack, and opening one opens it in place and closes the other.
  *
  * A click or tap, Enter or Space opens a closed card, with no page load and no new address, and focus moves to its
  * heading. A click on a closed card's cover opens the card; it does not play there. In the row, with a fine pointer,
- * resting on a column for HOVER_DELAY opens it too, unless the open card's video is playing. Switching away from a
- * playing card puts its cover back, so only the open card's video ever plays.
+ * resting on a column for HOVER_DELAY opens it too, unless the open card's video is playing, and when the pointer leaves
+ * the row for HOVER_DELAY a card that a hover opened gives the wide place back to the first card. A card opened by a
+ * click, a tap or a key stays open. Switching away from a playing card puts its cover back, so only the open card's
+ * video ever plays.
  */
 ( function ( root ) {
 	'use strict';
@@ -25,6 +27,13 @@
 	var LIVE = 'aiwm-cs-stack--live';
 	var ROW = 'aiwm-cs-stack--row';
 	var MEASURING = 'aiwm-cs-stack--measuring';
+	var LEAVING = 'is-leaving'; // A closing card, in its open layout while its words and picture fade out.
+	var ENTERING = 'is-entering'; // An opening card while its words and picture fade in.
+	var SETTLING = 'is-settling'; // A closed card while its narrow layout fades in.
+	var FADE_OUT = 600; // ms: the stylesheet's fade-out; then the card takes its narrow layout.
+	var FADE_IN = 1300; // ms: the opening card's fade-in, its delay included.
+	var SETTLE = 800; // ms: the narrow layout's fade-in.
+	var MOVING = 1700; // ms: the stylesheet's 1.6 s width ease, and a frame or two.
 	var ROW_HEIGHT = '--aiwm-cs-row-height';
 	var OTHERS = '--aiwm-cs-others';
 	var OPEN = 'is-open';
@@ -52,13 +61,6 @@
 		return !! frame && ! frame.querySelector( 'a.aiwm-cs-play' ) && !! frame.querySelector( 'iframe, video' );
 	}
 
-	// Puts a where b was and b where a was.
-	function swap( list, a, b ) {
-		var after = a.nextSibling;
-		list.insertBefore( a, b );
-		list.insertBefore( b, after === b ? a : after );
-	}
-
 	function one( list ) {
 		var cards = items( list );
 		if ( list.hasAttribute( MARK ) || cards.length < 2 ) {
@@ -79,21 +81,99 @@
 		var pending = null; // The column a hover is waiting to open.
 		var pointer = null; // Where the pointer last was, as the list saw it.
 		var still = null; // Where it was when a card last opened.
-		var rested = null; // The card that took the opened card's column, under a pointer that has not left it yet.
+		var byHover = false; // Whether the open card was opened by a hover, so leaving the row gives the first card back.
+		var back = null; // The wait before that.
 		var width = -1; // The box's width the layout was last set for.
+
+		var leaving = []; // Cards fading out of their open layout, each with its timer.
+		var timers = []; // [card, class, timer] for is-entering and is-settling, each taken off when its fade is over.
+
+		// Puts a passing class on a card from the start, and takes it off after ms. The class is what runs the fade, so
+		// only a card that changes fades, and a fade never runs again by itself.
+		function pass( item, name, ms ) {
+			drop( item, name );
+			item.classList.add( name );
+			timers.push( [ item, name, root.setTimeout( function () {
+				drop( item, name );
+			}, ms ) ] );
+		}
+
+		function drop( item, name ) {
+			timers = timers.filter( function ( t ) {
+				if ( t[ 0 ] === item && t[ 1 ] === name ) {
+					root.clearTimeout( t[ 2 ] );
+					return false;
+				}
+				return true;
+			} );
+			item.classList.remove( name );
+		}
 
 		function current() {
 			return cards.filter( function ( item ) {
-				return item.classList.contains( OPEN );
+				return item.classList.contains( OPEN ) && ! item.classList.contains( LEAVING );
 			} )[ 0 ] || null;
+		}
+
+		function calm() {
+			return typeof root.matchMedia === 'function' && root.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
+		}
+
+		// A closing card's fade-out is over (or cut short): it takes its narrow layout, whose contents fade in.
+		function settle( item ) {
+			leaving = leaving.filter( function ( entry ) {
+				if ( entry.item === item ) {
+					root.clearTimeout( entry.timer );
+					return false;
+				}
+				return true;
+			} );
+			if ( item.classList.contains( LEAVING ) ) {
+				item.classList.remove( LEAVING );
+				item.classList.remove( OPEN );
+				if ( ! quiet ) {
+					pass( item, SETTLING, SETTLE );
+				}
+			}
+		}
+
+		var quiet = false; // While measuring: everything settles at once, with no fade.
+		var movingUntil = 0; // Until then the widths are easing, and measuring (which stops them) waits.
+
+		// A picture or a font arriving late changes the cards' heights, so the row is measured again, but never while
+		// the cards are moving: measuring holds every transition off for a moment, which would make a moving card jump.
+		function measureSoon() {
+			var wait = movingUntil - Date.now();
+			if ( wait > 0 ) {
+				root.clearTimeout( measureSoon.timer );
+				measureSoon.timer = root.setTimeout( measureSoon, wait );
+				return;
+			}
+			measure();
+		}
+
+		// Ends every fade at once: before the row is measured, so measuring never restarts one.
+		function settleAll() {
+			quiet = true;
+			leaving.slice().forEach( function ( entry ) {
+				settle( entry.item );
+			} );
+			quiet = false;
+			timers.slice().forEach( function ( t ) {
+				drop( t[ 0 ], t[ 1 ] );
+			} );
 		}
 
 		function row() {
 			return list.classList.contains( ROW );
 		}
 
-		function mark( item, open ) {
-			item.classList.toggle( OPEN, open );
+		// open: the card's state for the keyboard and for screen readers. keep: leave its class alone (a closing card in
+		// the row keeps its open layout while it fades out; settle() takes the class off).
+		function mark( item, open, keep ) {
+			if ( ! keep ) {
+				item.classList.toggle( OPEN, open );
+			}
 			var link = titleLink( item );
 			if ( link ) {
 				if ( open ) {
@@ -123,6 +203,16 @@
 					return node.cloneNode( true );
 				} ) );
 			}
+			if ( row() && ! calm() ) {
+				// In the row the card narrows in its own place while its words and picture fade out (the stylesheet's
+				// is-leaving), then takes its narrow layout, which fades in.
+				mark( item, false, true );
+				item.classList.add( LEAVING );
+				leaving.push( { item: item, timer: root.setTimeout( function () {
+					settle( item );
+				}, FADE_OUT ) } );
+				return;
+			}
 			mark( item, false );
 		}
 
@@ -133,6 +223,7 @@
 				list.style.removeProperty( ROW_HEIGHT );
 				return;
 			}
+			settleAll();
 			var open = current();
 			var tallest = 0;
 			list.classList.add( MEASURING );
@@ -153,7 +244,7 @@
 			list.classList.remove( MEASURING );
 		}
 
-		// Row or stack, by the box's width. Into the row, the open card moves to the wide spot, first.
+		// Row or stack, by the box's width. Every card keeps its place in both.
 		function layout() {
 			var now = box.clientWidth;
 			if ( now === width ) {
@@ -162,27 +253,29 @@
 			width = now;
 			var wide = now >= ROW_MIN;
 			list.classList.toggle( ROW, wide );
-			var open = current();
-			if ( wide && open && list.firstElementChild !== open ) {
-				swap( list, list.firstElementChild, open );
-			}
 			measure();
 		}
 
-		function open( item, focus ) {
+		function open( item, focus, hovered ) {
 			var was = current();
+			byHover = !! hovered;
 			if ( was === item ) {
 				return;
 			}
 			var from = row() ? item.getBoundingClientRect().width : 0;
+			settle( item ); // Opened again while it was still fading out: it stops fading and widens from where it is.
 			if ( was ) {
 				close( was );
 			}
 			mark( item, true );
+			drop( item, SETTLING );
 			if ( row() && was ) {
-				// The opened card takes the wide spot and the one that was open takes its column.
-				swap( list, was, item );
-				rested = was;
+				// The opened card widens where it sits while its words and picture fade in; the one that was open narrows
+				// in its own place while its own fade out (close()).
+				if ( ! calm() ) {
+					pass( item, ENTERING, FADE_IN );
+					movingUntil = Date.now() + MOVING;
+				}
 				grow( item, from );
 			}
 			still = pointer ? { x: pointer.x, y: pointer.y } : null;
@@ -198,16 +291,18 @@
 			}
 		}
 
-		// The opened card widens from its column's width to the wide spot (the stylesheet's transition; none with
-		// reduced motion), pushing the columns back to the right.
+		// The opened card widens from its column's width to its wide share of the row (the stylesheet's transition; none
+		// with reduced motion), in its own place. It always covers the column it was, so no other card comes under a
+		// pointer resting there. Only the opened card's transition is held off while its starting width is set: the card
+		// that closes keeps its own, so it narrows through the same ease instead of snapping shut.
 		function grow( item, from ) {
 			if ( ! from ) {
 				return;
 			}
-			list.classList.add( MEASURING );
+			item.style.transition = 'none';
 			item.style.flexBasis = from + 'px';
 			void item.offsetWidth;
-			list.classList.remove( MEASURING );
+			item.style.removeProperty( 'transition' );
 			item.style.removeProperty( 'flex-basis' );
 		}
 
@@ -224,7 +319,7 @@
 		// The closed card an event is about, or null.
 		function closed( target ) {
 			var item = target && target.closest ? target.closest( 'li' ) : null;
-			return item && item.parentNode === list && ! item.classList.contains( OPEN ) ? item : null;
+			return item && item.parentNode === list && ( ! item.classList.contains( OPEN ) || item.classList.contains( LEAVING ) ) ? item : null;
 		}
 
 		list.addEventListener( 'click', function ( event ) {
@@ -253,14 +348,14 @@
 			open( item, true );
 		} );
 
-		// Opening a column puts the card that was open in that column, under a pointer that has not moved, and the
-		// browser reports that as a hover. So a hover counts only once the pointer has moved from where it was when a
-		// card last opened, and never on the card that just took the pointer's column until the pointer leaves it.
+		// While the widths animate, cards slide past a pointer that has not moved, and the browser reports that as a
+		// hover. So a hover counts only once the pointer has moved from where it was when a card last opened.
 		function intend( event ) {
 			pointer = { x: event.clientX, y: event.clientY };
+			root.clearTimeout( back );
 			var item = closed( event.target );
 			var moved = ! still || Math.abs( pointer.x - still.x ) >= 4 || Math.abs( pointer.y - still.y ) >= 4;
-			if ( ! row() || ! item || ! moved || item === rested || pending === item ) {
+			if ( ! row() || ! item || ! moved || pending === item ) {
 				return;
 			}
 			root.clearTimeout( timer );
@@ -269,7 +364,18 @@
 				pending = null;
 				var was = current();
 				if ( row() && item.isConnected && ! item.classList.contains( OPEN ) && ! ( was && playing( was ) ) ) {
-					open( item, false );
+					open( item, false, true );
+				}
+			}, HOVER_DELAY );
+		}
+
+		// The pointer has left the row: after the same wait, a card a hover opened gives the wide place back to the first.
+		function leave() {
+			root.clearTimeout( back );
+			back = root.setTimeout( function () {
+				var was = current();
+				if ( byHover && row() && was && was !== cards[ 0 ] && ! playing( was ) ) {
+					open( cards[ 0 ], false, false );
 				}
 			}, HOVER_DELAY );
 		}
@@ -279,12 +385,12 @@
 			list.addEventListener( 'mouseover', intend );
 			list.addEventListener( 'mousemove', intend );
 			list.addEventListener( 'mouseout', function ( event ) {
+				if ( ! list.contains( event.relatedTarget ) ) {
+					leave();
+				}
 				var item = event.target && event.target.closest ? event.target.closest( 'li' ) : null;
 				if ( ! item || item.parentNode !== list || item.contains( event.relatedTarget ) ) {
 					return;
-				}
-				if ( item === rested ) {
-					rested = null;
 				}
 				if ( item === pending ) {
 					root.clearTimeout( timer );
@@ -306,8 +412,8 @@
 			root.addEventListener( 'resize', layout );
 		}
 		// A cover's image or the page's fonts arriving late change the cards' heights: measure again.
-		list.addEventListener( 'load', measure, true );
-		root.addEventListener( 'load', measure );
+		list.addEventListener( 'load', measureSoon, true );
+		root.addEventListener( 'load', measureSoon );
 	}
 
 	function start() {

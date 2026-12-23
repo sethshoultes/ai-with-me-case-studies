@@ -81,7 +81,7 @@
 						value: a.layout === 'cards' ? 'cards' : 'row',
 						options: [
 							{ label: __( 'Row that scrolls sideways', 'ai-with-me-case-studies' ), value: 'row' },
-							{ label: __( 'One open, two narrow columns beside it (3 at most)', 'ai-with-me-case-studies' ), value: 'cards' },
+							{ label: __( 'One wide, the others narrow, each in its place (3 at most)', 'ai-with-me-case-studies' ), value: 'cards' },
 						],
 						onChange: function ( v ) {
 							set( { layout: v } );
