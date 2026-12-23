@@ -5,7 +5,7 @@ Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
 Requires Plugins: ai-with-me
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,11 @@ Case Studies is an add-on for AI With Me. It lets an AI app you connect draft a 
 The add-on writes drafts only. It never publishes a post.
 
 == Changelog ==
+
+= 0.5.1 =
+* Someone using a keyboard can see when a video is selected.
+* A case study's main photo no longer shows thin dark slivers at its round corners.
+* On a card, a theme's own space above headings no longer widens the gap between the place and the title.
 
 = 0.5.0 =
 * A case study can have up to 6 photos, with a video or without one. It needs a video or at least one photo.

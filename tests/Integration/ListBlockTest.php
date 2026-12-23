@@ -422,7 +422,7 @@ class ListBlockTest extends WP_UnitTestCase {
 			'each build of the script has its own address, past a CDN that keeps ?ver= URLs'
 		);
 		$this->assertSame(
-			'0.5.0.' . filemtime( dirname( __DIR__, 2 ) . '/blocks/case-study-list/style.css' ),
+			'0.5.1.' . filemtime( dirname( __DIR__, 2 ) . '/blocks/case-study-list/style.css' ),
 			wp_styles()->query( generate_block_asset_handle( ListBlock::NAME, 'style' ), 'registered' )->ver,
 			'and so has each build of the stylesheet'
 		);
