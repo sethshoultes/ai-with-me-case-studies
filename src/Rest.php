@@ -5,6 +5,9 @@
  * the page's own render and sanitiser), both inside one visitor scope. Anything that is not a case study a visitor may
  * see answers the same 404, for everyone. Both answers are cacheable for five minutes.
  *
+ * And the editor's preview: what a card and a page would look like for the attributes the form holds now, saved or
+ * not. Only for someone who may write posts; it reads nothing but those attributes and saves nothing.
+ *
  * @package AIWithMeCaseStudies
  */
 
@@ -28,6 +31,41 @@ final class Rest {
 				'args'                => array(
 					'id' => array( 'sanitize_callback' => 'absint' ),
 				),
+			)
+		);
+		register_rest_route(
+			self::NAMESPACE,
+			'/preview',
+			array(
+				'methods'             => 'POST',
+				'callback'            => array( self::class, 'preview' ),
+				'permission_callback' => static fn() => current_user_can( 'edit_posts' ),
+				'args'                => array(
+					'attributes' => array(
+						'type'     => 'object',
+						'required' => true,
+					),
+					'title'      => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+				),
+			)
+		);
+	}
+
+	/** { card, page }, each '' when there is no video or photo to show. Both through the site's own render and sanitiser. */
+	public static function preview( \WP_REST_Request $request ): \WP_REST_Response {
+		$type  = \WP_Block_Type_Registry::get_instance()->get_registered( Block::NAME );
+		$attrs = null === $type ? array() : $type->prepare_attributes_for_render( (array) $request['attributes'] );
+		$title = html_entity_decode( wp_strip_all_tags( (string) $request['title'] ), ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+		$card  = Cards::markup( '' === trim( $title ) ? __( 'The customer\'s question', 'ai-with-me-case-studies' ) : $title, home_url( '/' ), $attrs );
+		// The open card of the "cards" layout, as stack.js leaves it.
+		$list = '' === $card ? '' : '<div class="aiwm-cs-list aiwm-cs-list--cards"><ul class="aiwm-cs-items aiwm-cs-stack aiwm-cs-stack--live"><li class="is-open">' . $card . '</li></ul></div>';
+		return new \WP_REST_Response(
+			array(
+				'card' => wp_kses( $list, Cards::allowed_html() ),
+				'page' => Block::preview( $attrs ),
 			)
 		);
 	}

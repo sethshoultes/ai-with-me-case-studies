@@ -103,6 +103,21 @@
 			"name": "empty",
 			"attrs": {},
 			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"></div>"
+		},
+		{
+			"name": "photos and a job type, no video",
+			"attrs": {
+				"photos": {
+					"ids": [
+						7,
+						8
+					]
+				},
+				"location": "Sandy",
+				"job_type": " Springs & cables ",
+				"problem": "A loud bang."
+			},
+			"html": "<div class=\"wp-block-ai-with-me-case-studies-video-case-study\"><p class=\"aiwm-cs-location\">Sandy</p><p class=\"aiwm-cs-job-type\">Springs &amp; cables</p><h2>What happened</h2><p>A loud bang.</p></div>"
 		}
 	],
 	"v1": [

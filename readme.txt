@@ -5,7 +5,7 @@ Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
 Requires Plugins: ai-with-me
-Stable tag: 0.4.1
+Stable tag: 0.5.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,14 @@ Case Studies is an add-on for AI With Me. It lets an AI app you connect draft a 
 The add-on writes drafts only. It never publishes a post.
 
 == Changelog ==
+
+= 0.5.0 =
+* A case study can have up to 6 photos, with a video or without one. It needs a video or at least one photo.
+* A case study can say what kind of job it was, such as "Spring repair". It shows beside the place.
+* The editor has a plain form for a case study, with a preview of its card and its page before you publish.
+* "Add case study", under Posts in the admin menu, opens a new post with the form ready.
+* AI apps can add photos and the job type when they draft or change a case study.
+* Pictures fill their frames, and lists line up with the text, in themes that set their own rules for images and lists.
 
 = 0.4.1 =
 * The plugin names its author, Seth Shoultes, so WordPress's Plugins screen shows who made it.

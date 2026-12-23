@@ -35,15 +35,14 @@ final class Related {
 
 	/**
 	 * The hard checks: a published `post` with no password whose own content holds the block with a video that passes
-	 * the rules. These alone are cached (ids()).
+	 * the rules or a photo. These alone are cached (ids()).
 	 */
 	public static function is_case_study( \WP_Post $post ): bool {
 		if ( 'post' !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password ) {
 			return false;
 		}
 		$attrs = Block::attrs_of( $post );
-		$video = isset( $attrs['video'] ) && is_array( $attrs['video'] ) ? $attrs['video'] : null;
-		return null !== $video && null !== Video::parse( $video, Video::ANY_READER );
+		return null !== $attrs && Block::shows( $attrs );
 	}
 
 	/**

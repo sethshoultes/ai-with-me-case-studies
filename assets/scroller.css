@@ -8,6 +8,10 @@
 
 .aiwm-cs-items {
 	margin: 0;
+}
+
+/* The class twice, to outweigh a theme's own indent for lists. */
+.aiwm-cs-items.aiwm-cs-items {
 	padding: 0;
 	list-style: none;
 }

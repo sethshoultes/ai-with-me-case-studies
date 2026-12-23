@@ -69,7 +69,7 @@ final class Cards {
 
 	/**
 	 * The one sanitiser for 0.2.0 markup: what post content may hold, plus tabindex on div, aside and ul (post kses
-	 * drops it, and the scroll region and the single view need it).
+	 * drops it, and the scroll region and the single view need it), and an image's smaller copies.
 	 */
 	public static function allowed_html(): array {
 		$allowed = wp_kses_allowed_html( 'post' );
@@ -77,6 +77,12 @@ final class Cards {
 			$allowed[ $tag ]             = isset( $allowed[ $tag ] ) && is_array( $allowed[ $tag ] ) ? $allowed[ $tag ] : array();
 			$allowed[ $tag ]['tabindex'] = true;
 		}
+		// So a phone loads a small copy of a photo, not the large one.
+		$allowed['img'] = ( isset( $allowed['img'] ) && is_array( $allowed['img'] ) ? $allowed['img'] : array() ) + array(
+			'srcset'   => true,
+			'sizes'    => true,
+			'decoding' => true,
+		);
 		return $allowed;
 	}
 
@@ -96,24 +102,29 @@ final class Cards {
 	}
 
 	/**
-	 * One case study as a card: the click-to-load cover, the location as an eyebrow, the title linking to the post, and
-	 * the three parts shortened. Empty when the video fails the rules. Every value is escaped here.
+	 * One case study as a card: the click-to-load cover or first photo, the location and job type as an eyebrow, the title linking to the post, and
+	 * the three parts shortened. Empty when there is no video or photo to show. Every value is escaped here.
 	 *
 	 * @param \WP_Post $post    The case study.
 	 * @param array    $attrs   Its block's attributes (Block::attrs_of()).
 	 * @param bool     $eyebrow Whether to show the location: false in a list already filtered to one place, which says it.
 	 */
 	public static function card( \WP_Post $post, array $attrs, bool $eyebrow = true ): string {
-		$video = Video::parse( isset( $attrs['video'] ) && is_array( $attrs['video'] ) ? $attrs['video'] : array(), Video::ANY_READER );
-		if ( null === $video ) {
+		return self::markup( Block::display_title( $post->ID ), (string) get_permalink( $post ), $attrs, $eyebrow );
+	}
+
+	/** A card from its parts, for card() and for the editor's preview, whose title may not be saved yet. */
+	public static function markup( string $title, string $link, array $attrs, bool $eyebrow = true ): string {
+		$lead = Block::lead( $attrs );
+		if ( '' === $lead ) {
 			return '';
 		}
-		$body     = '';
-		$location = $eyebrow ? Block::text( $attrs, 'location' ) : '';
-		if ( '' !== $location && ! preg_match( '/[\r\n]/', $location ) ) {
-			$body .= '<p class="aiwm-cs-eyebrow">' . esc_html( Block::decode( $location ) ) . '</p>';
+		$body = '';
+		$line = Block::eyebrow( $attrs, $eyebrow );
+		if ( '' !== $line ) {
+			$body .= '<p class="aiwm-cs-eyebrow">' . esc_html( Block::decode( $line ) ) . '</p>';
 		}
-		$body .= '<h3 class="aiwm-cs-card-title"><a href="' . esc_url( get_permalink( $post ) ) . '">' . esc_html( Block::display_title( $post->ID ) ) . '</a></h3>';
+		$body .= '<h3 class="aiwm-cs-card-title"><a href="' . esc_url( $link ) . '">' . esc_html( $title ) . '</a></h3>';
 
 		$parts    = '';
 		$headings = Block::headings();
@@ -126,7 +137,7 @@ final class Cards {
 		if ( '' !== $parts ) {
 			$body .= '<dl class="aiwm-cs-parts">' . $parts . '</dl>';
 		}
-		return '<article class="aiwm-cs-card"><figure class="aiwm-cs-clip"><div class="aiwm-cs-frame">' . Block::cover( $video, $attrs ) . '</div></figure>'
+		return '<article class="aiwm-cs-card">' . $lead
 			. '<div class="aiwm-cs-card-body">' . $body . '</div></article>';
 	}
 

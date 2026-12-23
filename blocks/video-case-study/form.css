@@ -1,0 +1,199 @@
+/*
+ * The guided form in the editor (form.js). The form keeps the admin's plain look, whatever the theme's fonts and colours
+ * are. The preview under it does not: it is the site's own, so only its labels are styled here.
+ */
+
+.aiwm-cs-form,
+.aiwm-cs-form-preview-title,
+.aiwm-cs-form-preview-label,
+.aiwm-cs-form-preview > .aiwm-cs-form-hint,
+.aiwm-cs-form-preview > .aiwm-cs-form-warning {
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-size: 14px;
+	line-height: 1.5;
+	letter-spacing: normal;
+	text-transform: none;
+}
+
+.aiwm-cs-form {
+	padding: 24px;
+	border: 1px solid #ddd;
+	border-radius: 8px;
+	background: #fff;
+	color: #1e1e1e;
+}
+
+@media (max-width: 480px) {
+	.aiwm-cs-form {
+		padding: 16px;
+	}
+}
+
+.aiwm-cs-form-group {
+	display: grid;
+	gap: 16px;
+	min-width: 0;
+	margin: 0 0 40px;
+	padding: 0;
+	border: 0;
+}
+
+.aiwm-cs-form-group:last-child {
+	margin-bottom: 0;
+}
+
+.aiwm-cs-form-group > legend {
+	margin: 0 0 4px;
+	padding: 0;
+	font-size: 18px;
+	font-weight: 600;
+}
+
+.aiwm-cs-form .aiwm-cs-form-hint,
+.aiwm-cs-form-preview > .aiwm-cs-form-hint,
+.aiwm-cs-form .components-base-control__help {
+	margin: 4px 0 0;
+	font-size: 13px;
+	color: #595959;
+}
+
+.aiwm-cs-form-group > .aiwm-cs-form-hint {
+	margin-top: 0;
+}
+
+/* A group with no hint keeps the same room under its heading. */
+.aiwm-cs-form-group > legend + .components-base-control {
+	margin-top: 12px;
+}
+
+.aiwm-cs-form .aiwm-cs-form-warning,
+.aiwm-cs-form-preview > .aiwm-cs-form-warning {
+	margin: 4px 0 0;
+	color: #b32d2e;
+}
+
+.aiwm-cs-form .components-base-control__label {
+	font-size: 14px;
+	font-weight: 600;
+	text-transform: none;
+}
+
+.aiwm-cs-form input[type="text"],
+.aiwm-cs-form input[type="url"],
+.aiwm-cs-form textarea {
+	font-size: 16px; /* Smaller, and a phone zooms the page on focus. */
+}
+
+.aiwm-cs-form summary {
+	margin-bottom: 12px;
+	cursor: pointer;
+}
+
+.aiwm-cs-form-home {
+	display: grid;
+	gap: 16px;
+	min-width: 0;
+}
+
+.aiwm-cs-form-home > .components-button {
+	justify-self: start;
+}
+
+.aiwm-cs-form-home:focus {
+	outline: none;
+}
+
+.aiwm-cs-form-home:focus-visible {
+	outline: 1px solid #757575;
+	outline-offset: 6px;
+	border-radius: 2px;
+}
+
+.aiwm-cs-form .components-placeholder.components-placeholder {
+	min-height: 0;
+	box-shadow: inset 0 0 0 1px #949494;
+}
+
+.aiwm-cs-form .aiwm-cs-form-photos {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+	gap: 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.aiwm-cs-form-photos li {
+	position: relative;
+	margin: 0;
+}
+
+.aiwm-cs-form-photos img,
+.aiwm-cs-form-missing {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border-radius: 6px;
+	background: #f0f0f0;
+}
+
+.aiwm-cs-form-missing {
+	padding: 12px;
+}
+
+.aiwm-cs-form-tag {
+	position: absolute;
+	top: 6px;
+	left: 6px;
+	padding: 2px 8px;
+	border-radius: 4px;
+	background: #1e1e1e;
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.aiwm-cs-form-photos li > div {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 20px;
+}
+
+/* Room for a thumb. */
+.aiwm-cs-form .components-button.is-link {
+	min-height: 32px;
+}
+
+.aiwm-cs-form .aiwm-cs-form-chosen {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0 20px;
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.aiwm-cs-form-preview {
+	margin-top: 40px;
+}
+
+.aiwm-cs-form-preview .aiwm-cs-form-preview-title {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 600;
+}
+
+.aiwm-cs-form-preview .aiwm-cs-form-preview-label {
+	margin: 24px 0 12px;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+/* The card and the page bring a page's own space above them: here the label's is enough, and the same for both. */
+.aiwm-cs-form-preview .aiwm-cs-form-preview-label + div > :first-child,
+.aiwm-cs-form-preview .aiwm-cs-form-preview-label + div .aiwm-cs-items {
+	margin-top: 0;
+}

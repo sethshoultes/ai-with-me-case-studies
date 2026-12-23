@@ -18,7 +18,7 @@ final class Fields {
 	public const URL_MAX     = 2048;
 
 	/** The keys each tool takes. */
-	private const DRAFT_KEYS = array( 'title', 'video', 'poster', 'problem', 'work', 'take', 'writeup', 'location', 'excerpt' );
+	private const DRAFT_KEYS = array( 'title', 'video', 'poster', 'photos', 'problem', 'work', 'take', 'writeup', 'location', 'job_type', 'excerpt' );
 
 	/** Line breaks and the bidirectional controls that can make one line read as another. */
 	private const NOT_ONE_LINE = '/[\r\n\x{0085}\x{2028}\x{2029}\x{061C}\x{200E}\x{200F}\x{202A}-\x{202E}\x{2066}-\x{2069}]/u';
@@ -36,8 +36,11 @@ final class Fields {
 			/* translators: %s: a field name the tool does not take. */
 			return sprintf( __( 'This tool does not take "%s".', 'ai-with-me-case-studies' ), (string) reset( $unknown ) );
 		}
-		if ( $create && ! isset( $input['title'], $input['video'] ) ) {
-			return __( 'A case study needs a title and a video.', 'ai-with-me-case-studies' );
+		if ( $create && ! isset( $input['title'] ) ) {
+			return __( 'A case study needs a title.', 'ai-with-me-case-studies' );
+		}
+		if ( $create && ! isset( $input['video'] ) && empty( $input['photos'] ) ) {
+			return self::needs_media();
 		}
 		if ( ! $create && ( ! is_int( $input['post_id'] ?? null ) || $input['post_id'] < 1 ) ) {
 			return __( 'post_id is the id of the case-study draft to change.', 'ai-with-me-case-studies' );
@@ -51,6 +54,10 @@ final class Fields {
 		return null;
 	}
 
+	public static function needs_media(): string {
+		return __( 'A case study needs a video or at least one photo.', 'ai-with-me-case-studies' );
+	}
+
 	private static function field( string $key, mixed $value ): ?string {
 		switch ( $key ) {
 			case 'title':
@@ -61,6 +68,14 @@ final class Fields {
 				return self::one_line( $value, Block::LIMITS['location'] ) ? null
 					/* translators: %d: the most characters a location may have. */
 					: sprintf( __( 'location is 1 to %d characters, on one line.', 'ai-with-me-case-studies' ), Block::LIMITS['location'] );
+			case 'job_type':
+				return self::one_line( $value, Block::LIMITS['job_type'] ) ? null
+					/* translators: %d: the most characters a job type may have. */
+					: sprintf( __( 'job_type is 1 to %d characters, on one line.', 'ai-with-me-case-studies' ), Block::LIMITS['job_type'] );
+			case 'photos':
+				return self::photos( $value ) ? null
+					/* translators: %d: the most photos a case study may have. */
+					: sprintf( __( 'photos is a list of at most %d Media Library image ids, each once.', 'ai-with-me-case-studies' ), Photos::MAX );
 			case 'problem':
 			case 'work':
 			case 'take':
@@ -90,6 +105,11 @@ final class Fields {
 	/** A string of valid UTF-8 and at most $max characters. */
 	private static function text( mixed $value, int $max ): bool {
 		return is_string( $value ) && mb_check_encoding( $value, 'UTF-8' ) && mb_strlen( $value, 'UTF-8' ) <= $max;
+	}
+
+	/** A list of at most Photos::MAX different ids. */
+	private static function photos( mixed $value ): bool {
+		return is_array( $value ) && array_is_list( $value ) && count( $value ) <= Photos::MAX && Photos::clean( $value ) === $value;
 	}
 
 	/** Exactly one of {url} (a non-empty string) or {attachment_id} (a positive whole number). */

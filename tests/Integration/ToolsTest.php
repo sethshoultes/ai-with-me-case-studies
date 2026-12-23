@@ -90,6 +90,39 @@ class ToolsTest extends WP_UnitTestCase {
 		$this->assertSame( $expected, array_keys( $r ) );
 	}
 
+	/** Through the tools file's own schema, as an app's call goes. */
+	public function test_an_app_can_draft_with_photos_and_no_video(): void {
+		$this->connect( $this->editor );
+		$photo = self::factory()->attachment->create_object(
+			array(
+				'file'           => 'spring.jpg',
+				'post_mime_type' => 'image/jpeg',
+				'post_status'    => 'inherit',
+			)
+		);
+		$job   = array(
+			'photos'   => array( $photo ),
+			'job_type' => 'Spring repair',
+		) + self::JOB;
+		unset( $job['video'] );
+		$r = self::call_tool( Tools::DRAFT, $job );
+		$this->assertIsArray( $r, self::words_of( $r ) );
+		$attrs = Block::attrs_of( get_post( $r['id'] ) );
+		$this->assertSame( array( 'ids' => array( $photo ) ), $attrs['photos'] );
+		$this->assertArrayNotHasKey( 'video', $attrs );
+
+		$r = self::call_tool(
+			Tools::UPDATE,
+			array(
+				'post_id'  => $r['id'],
+				'job_type' => 'New springs',
+			)
+		);
+		$this->assertIsArray( $r, self::words_of( $r ) );
+		$attrs = Block::attrs_of( get_post( $r['id'] ) );
+		$this->assertSame( array( array( 'ids' => array( $photo ) ), 'New springs' ), array( $attrs['photos'], $attrs['job_type'] ) );
+	}
+
 	public function test_more_lists_the_draft_and_undo_trashes_it(): void {
 		$this->connect( $this->editor );
 		$r   = self::call_tool( Tools::DRAFT, self::JOB );
