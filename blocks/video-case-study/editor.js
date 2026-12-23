@@ -94,6 +94,10 @@
 		if ( location !== '' ) {
 			html += '<p class="aiwm-cs-location">' + esc( location ) + '</p>';
 		}
+		var jobType = typeof attrs.job_type === 'string' ? trim( attrs.job_type ) : '';
+		if ( jobType !== '' ) {
+			html += '<p class="aiwm-cs-job-type">' + esc( jobType ) + '</p>';
+		}
 		PARTS.forEach( function ( key ) {
 			var ps = paragraphs( attrs[ key ], esc );
 			if ( ps !== '' ) {
@@ -124,94 +128,9 @@
 
 	var wp = root.wp;
 	var el = wp.element.createElement;
-	var __ = wp.i18n.__;
-	var be = wp.blockEditor;
-	var c = wp.components;
-
-	var FIELDS = [
-		[ 'location', __( 'Location', 'ai-with-me-case-studies' ), 60, false ],
-		[ 'problem', __( 'Problem', 'ai-with-me-case-studies' ), 600, true ],
-		[ 'work', __( 'Solution', 'ai-with-me-case-studies' ), 600, true ],
-		[ 'take', __( 'Result', 'ai-with-me-case-studies' ), 600, true ],
-		[ 'writeup', __( 'Write-up', 'ai-with-me-case-studies' ), 4000, true ],
-	];
-
-	function media( label, allowed, value, onSelect, onClear ) {
-		return el(
-			be.MediaUploadCheck,
-			null,
-			el( be.MediaUpload, {
-				allowedTypes: allowed,
-				value: value,
-				onSelect: onSelect,
-				render: function ( o ) {
-					return el(
-						'div',
-						{ className: 'aiwm-cs-edit-media' },
-						el( c.Button, { variant: 'secondary', onClick: o.open }, label ),
-						value ? el( c.Button, { variant: 'link', isDestructive: true, onClick: onClear }, __( 'Remove', 'ai-with-me-case-studies' ) ) : null
-					);
-				},
-			} )
-		);
-	}
-
-	function edit( props ) {
-		var a = props.attributes;
-		var set = props.setAttributes;
-		var video = a.video || {};
-		return el(
-			'div',
-			be.useBlockProps( { className: 'aiwm-cs-edit' } ),
-			el( 'p', { className: 'aiwm-cs-edit-title' }, __( 'Video case study', 'ai-with-me-case-studies' ) ),
-			el( c.TextControl, {
-				label: __( 'Video link (YouTube, or a .mp4 or .webm file in this site’s uploads)', 'ai-with-me-case-studies' ),
-				value: video.attachment_id ? '' : video.url || '',
-				disabled: !! video.attachment_id,
-				onChange: function ( v ) {
-					set( { video: v ? { url: v } : undefined } );
-				},
-			} ),
-			media(
-				video.attachment_id ? __( 'Change the Media Library video', 'ai-with-me-case-studies' ) : __( 'Or choose a Media Library video', 'ai-with-me-case-studies' ),
-				[ 'video/mp4', 'video/webm' ],
-				video.attachment_id,
-				function ( m ) {
-					set( { video: { attachment_id: m.id, url: m.url } } );
-				},
-				function () {
-					set( { video: undefined } );
-				}
-			),
-			media(
-				a.poster ? __( 'Change the cover image', 'ai-with-me-case-studies' ) : __( 'Choose a cover image (optional)', 'ai-with-me-case-studies' ),
-				[ 'image' ],
-				a.poster,
-				function ( m ) {
-					set( { poster: m.id } );
-				},
-				function () {
-					set( { poster: undefined } );
-				}
-			),
-			FIELDS.map( function ( f ) {
-				return el( f[ 3 ] ? c.TextareaControl : c.TextControl, {
-					key: f[ 0 ],
-					label: f[ 1 ],
-					value: a[ f[ 0 ] ] || '',
-					maxLength: f[ 2 ],
-					onChange: function ( v ) {
-						var next = {};
-						next[ f[ 0 ] ] = v || undefined;
-						set( next );
-					},
-				} );
-			} )
-		);
-	}
 
 	wp.blocks.registerBlockType( 'ai-with-me-case-studies/video-case-study', {
-		edit: edit,
+		edit: root.aiwmCsForm.edit, // form.js, which block.json loads first.
 		save: function ( props ) {
 			return el( wp.element.RawHTML, null, fallback( props.attributes ) );
 		},

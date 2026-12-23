@@ -53,9 +53,9 @@ class FieldsTest extends WP_UnitTestCase {
 		}
 	}
 
-	public function test_title_and_location_are_one_line_with_no_bidi_control(): void {
+	public function test_title_location_and_job_type_are_one_line_with_no_bidi_control(): void {
 		$bad = array( "a\nb", "a\rb", "a\u{2028}b", "a\u{0085}b", "a\u{202E}b", "a\u{2066}b", "a\u{200F}b", "a\u{061C}b", '', '   ' );
-		foreach ( array( 'title', 'location' ) as $key ) {
+		foreach ( array( 'title', 'location', 'job_type' ) as $key ) {
 			foreach ( $bad as $value ) {
 				$this->assertStringStartsWith( $key . ' is 1 to ', (string) Fields::problem( self::draft( array( $key => $value ) ), true ), $key . ': ' . wp_json_encode( $value ) );
 			}
@@ -63,9 +63,36 @@ class FieldsTest extends WP_UnitTestCase {
 		$this->assertNull( Fields::problem( self::draft( array( 'problem' => "Two\n\nparagraphs" ) ), true ), 'the parts may span lines' );
 	}
 
-	public function test_a_draft_needs_a_title_and_a_video(): void {
-		$this->assertSame( 'A case study needs a title and a video.', Fields::problem( array( 'title' => 'x' ), true ) );
-		$this->assertSame( 'A case study needs a title and a video.', Fields::problem( array( 'video' => self::VIDEO ), true ) );
+	public function test_a_draft_needs_a_title_and_a_video_or_a_photo(): void {
+		$this->assertSame( 'A case study needs a title.', Fields::problem( array( 'video' => self::VIDEO ), true ) );
+		$none = 'A case study needs a video or at least one photo.';
+		$this->assertSame( $none, Fields::problem( array( 'title' => 'x' ), true ) );
+		$this->assertSame(
+			$none,
+			Fields::problem(
+				array(
+					'title'  => 'x',
+					'photos' => array(),
+				),
+				true
+			)
+		);
+		$this->assertNull(
+			Fields::problem(
+				array(
+					'title'  => 'x',
+					'photos' => array( 3 ),
+				),
+				true
+			)
+		);
+	}
+
+	public function test_photos_are_at_most_six_different_ids(): void {
+		$this->assertNull( Fields::problem( self::draft( array( 'photos' => range( 1, 6 ) ) ), true ) );
+		foreach ( array( range( 1, 7 ), array( 3, 3 ), array( 0 ), array( '3' ), array( 'a' => 3 ), 3, 'x' ) as $bad ) {
+			$this->assertStringStartsWith( 'photos is a list of at most 6 ', (string) Fields::problem( self::draft( array( 'photos' => $bad ) ), true ), (string) wp_json_encode( $bad ) );
+		}
 	}
 
 	public function test_the_video_is_exactly_one_of_url_or_attachment_id(): void {

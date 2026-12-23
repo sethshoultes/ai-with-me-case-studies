@@ -28,6 +28,7 @@ final class Block {
 		'take'     => 600,
 		'writeup'  => 4000,
 		'location' => 60,
+		'job_type' => 60,
 	);
 
 	/**
@@ -105,6 +106,10 @@ final class Block {
 		if ( isset( $attrs['poster'] ) && is_int( $attrs['poster'] ) && $attrs['poster'] > 0 ) {
 			$clean['poster'] = $attrs['poster'];
 		}
+		$photos = Photos::stored( $attrs );
+		if ( array() !== $photos ) {
+			$clean['photos'] = Photos::attribute( $photos );
+		}
 		foreach ( array_keys( self::LIMITS ) as $key ) {
 			if ( isset( $attrs[ $key ] ) && is_string( $attrs[ $key ] ) && '' !== $attrs[ $key ] ) {
 				$clean[ $key ] = $attrs[ $key ];
@@ -124,7 +129,7 @@ final class Block {
 	}
 
 	/**
-	 * The saved fallback: the location, each part as an h2 and its paragraphs, the write-up, then a plain link to the
+	 * The saved fallback: the location, the job type, each part as an h2 and its paragraphs, the write-up, then a plain link to the
 	 * video. Every value is escaped. editor.js's fallback() is the same function; change both or neither.
 	 */
 	public static function fallback( array $attrs ): string {
@@ -132,6 +137,10 @@ final class Block {
 		$location = isset( $attrs['location'] ) && is_string( $attrs['location'] ) ? trim( $attrs['location'], " \t\n" ) : '';
 		if ( '' !== $location ) {
 			$html .= '<p class="aiwm-cs-location">' . self::escape( $location ) . '</p>';
+		}
+		$job_type = isset( $attrs['job_type'] ) && is_string( $attrs['job_type'] ) ? trim( $attrs['job_type'], " \t\n" ) : '';
+		if ( '' !== $job_type ) {
+			$html .= '<p class="aiwm-cs-job-type">' . self::escape( $job_type ) . '</p>';
 		}
 		foreach ( self::PARTS as $key ) {
 			$paragraphs = self::paragraphs( $attrs[ $key ] ?? null );
@@ -202,7 +211,7 @@ final class Block {
 	/**
 	 * The single view: the pane (0.1.0's layout) and, when the post has related jobs, an aside with them as a scroll
 	 * region of real links. Related is up to RELATED other case studies a visitor may see (Related::for_post()). Empty
-	 * when the video fails the rules. Escaped here; the render file and single_html() sanitise it again.
+	 * when there is no video or photo to show. Escaped here; the render file and single_html() sanitise it again.
 	 */
 	public static function single( array $attrs, int $post_id ): string {
 		$pane = self::pane( $attrs );
@@ -231,18 +240,24 @@ final class Block {
 			. $pane . $aside . '</div>';
 	}
 
+	/** The page's own layout for attributes that may not be saved yet, without Related jobs: the editor's preview. */
+	public static function preview( array $attrs ): string {
+		$pane = self::pane( $attrs );
+		return '' === $pane ? '' : wp_kses( '<div class="aiwm-cs-single">' . $pane . '</div>', Cards::allowed_html() );
+	}
+
 	/** The single view through the one sanitiser, which the REST answer returns as it is. */
 	public static function single_html( array $attrs, int $post_id ): string {
 		return wp_kses( self::single( $attrs, $post_id ), Cards::allowed_html() );
 	}
 
-	/** One related job: a real link to the post holding its poster if it has one (never YouTube), its location and its title. */
+	/** One related job: a real link to the post holding its poster or first photo if it has one (never YouTube), its location and its title. */
 	private static function related_item( \WP_Post $post ): string {
 		$attrs    = self::attrs_of( $post ) ?? array();
-		$poster   = isset( $attrs['poster'] ) && is_int( $attrs['poster'] ) ? $attrs['poster'] : 0;
+		$poster   = isset( $attrs['poster'] ) && is_int( $attrs['poster'] ) && Photos::is_image( $attrs['poster'] ) ? $attrs['poster'] : ( Photos::ids( $attrs )[0] ?? 0 );
 		$image    = '';
 		$location = self::text( $attrs, 'location' );
-		if ( $poster > 0 && 'trash' !== get_post_status( $poster ) && wp_attachment_is_image( $poster ) ) {
+		if ( $poster > 0 ) {
 			$image = '<span class="aiwm-cs-related-thumb">' . wp_get_attachment_image(
 				$poster,
 				'medium',
@@ -262,12 +277,12 @@ final class Block {
 
 	/**
 	 * The layout (direction B): the location as an eyebrow, a row of the click-to-load video cover and the
-	 * parts, then the write-up. A video that fails the rules renders nothing; a field that fails its limit is left out
-	 * with its heading. Never a `read_post` check: see Video::ANY_READER.
+	 * parts, then the write-up and the photos. With no video that passes the rules the first photo leads, and with
+	 * neither it renders nothing; a field that fails its limit is left out with its heading. Never a `read_post` check: see Video::ANY_READER.
 	 */
 	private static function pane( array $attrs ): string {
-		$video = Video::parse( isset( $attrs['video'] ) && is_array( $attrs['video'] ) ? $attrs['video'] : array(), Video::ANY_READER );
-		if ( null === $video ) {
+		$lead = self::lead( $attrs );
+		if ( '' === $lead ) {
 			return '';
 		}
 		$headings = self::headings();
@@ -280,12 +295,12 @@ final class Block {
 			}
 		}
 
-		$html     = '<div class="wp-block-ai-with-me-case-studies-video-case-study aiwm-cs">';
-		$location = self::text( $attrs, 'location' );
-		if ( '' !== $location && ! preg_match( '/[\r\n]/', $location ) ) {
-			$html .= '<p class="aiwm-cs-eyebrow">' . esc_html( $location ) . '</p>';
+		$html    = '<div class="wp-block-ai-with-me-case-studies-video-case-study aiwm-cs">';
+		$eyebrow = self::eyebrow( $attrs );
+		if ( '' !== $eyebrow ) {
+			$html .= '<p class="aiwm-cs-eyebrow">' . esc_html( $eyebrow ) . '</p>';
 		}
-		$html .= '<div class="aiwm-cs-row"><figure class="aiwm-cs-clip"><div class="aiwm-cs-frame">' . self::cover( $video, $attrs ) . '</div></figure>';
+		$html .= '<div class="aiwm-cs-row">' . $lead;
 		if ( '' !== $parts ) {
 			$html .= '<div class="aiwm-cs-parts">' . $parts . '</div>';
 		}
@@ -294,7 +309,35 @@ final class Block {
 		if ( '' !== $writeup ) {
 			$html .= '<div class="aiwm-cs-writeup">' . wpautop( esc_html( $writeup ) ) . '</div>';
 		}
-		return $html . '</div>';
+		// With no video the first photo already leads the page.
+		return $html . Photos::grid( array_slice( Photos::ids( $attrs ), null === self::video( $attrs ) ? 1 : 0 ) ) . '</div>';
+	}
+
+	/** The video a visitor may play, as Video::parse() gives it, or null. */
+	private static function video( array $attrs ): ?array {
+		return Video::parse( isset( $attrs['video'] ) && is_array( $attrs['video'] ) ? $attrs['video'] : array(), Video::ANY_READER );
+	}
+
+	/** Whether there is a video or a photo to show. Without one, a case study shows nowhere. */
+	public static function shows( array $attrs ): bool {
+		return null !== self::video( $attrs ) || array() !== Photos::ids( $attrs );
+	}
+
+	/** What a page or a card opens with: the video's cover, else the first photo, else ''. */
+	public static function lead( array $attrs ): string {
+		$video = self::video( $attrs );
+		if ( null !== $video ) {
+			return '<figure class="aiwm-cs-clip"><div class="aiwm-cs-frame">' . self::cover( $video, $attrs ) . '</div></figure>';
+		}
+		$photos = Photos::ids( $attrs );
+		return array() === $photos ? ''
+			: '<figure class="aiwm-cs-clip aiwm-cs-clip--photo"><div class="aiwm-cs-frame aiwm-cs-frame--photo">' . Photos::image( $photos[0], 'large', 'aiwm-cs-poster' ) . '</div></figure>';
+	}
+
+	/** The small line above a case study: the place, then the job type. Each only when it is one line. Not escaped. */
+	public static function eyebrow( array $attrs, bool $place = true ): string {
+		$words = array( $place ? self::text( $attrs, 'location' ) : '', self::text( $attrs, 'job_type' ) );
+		return implode( ' · ', array_filter( $words, static fn( string $s ) => '' !== $s && ! preg_match( '/[\r\n]/', $s ) ) );
 	}
 
 	/**

@@ -44,9 +44,13 @@
 	display: block;
 }
 
-.aiwm-cs-poster,
-.aiwm-cs-frame iframe,
-.aiwm-cs-frame video {
+/*
+ * A frame's picture fills it. The class is written twice here, and the rules for photos and Related's pictures below name
+ * their parent, to outweigh a theme's own `.content img { height: auto }`, which would leave a black block under it.
+ */
+.aiwm-cs-frame.aiwm-cs-frame .aiwm-cs-poster,
+.aiwm-cs-frame.aiwm-cs-frame iframe,
+.aiwm-cs-frame.aiwm-cs-frame video {
 	position: absolute;
 	inset: 0;
 	display: block;
@@ -117,6 +121,29 @@
 	max-width: 640px;
 }
 
+/* The first photo, when there is no video: wider than a phone video, so less of it is cropped. */
+.aiwm-cs .aiwm-cs-frame--photo {
+	aspect-ratio: 4 / 5;
+}
+
+.aiwm-cs .aiwm-cs-photos {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+	gap: 16px;
+	margin: 32px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.aiwm-cs .aiwm-cs-photos img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	border-radius: 12px;
+}
+
 .aiwm-cs .screen-reader-text {
 	position: absolute;
 	width: 1px;
@@ -129,9 +156,6 @@
 	border: 0;
 }
 
-.aiwm-cs-edit .components-base-control {
-	margin-bottom: 12px;
-}
 
 .aiwm-cs-edit-title {
 	font-weight: 700;
@@ -240,7 +264,7 @@
 	background: var(--wp--preset--color--contrast, CanvasText);
 }
 
-.aiwm-cs-related-thumb img {
+.aiwm-cs-related .aiwm-cs-related-thumb img {
 	display: block;
 	width: 100%;
 	height: 100%;
@@ -323,5 +347,14 @@
 	/* On a phone the video is capped and left-aligned, so "What happened" starts on the first screen (the list card caps at 180px). */
 	.aiwm-cs-single .aiwm-cs-clip {
 		max-width: 220px;
+	}
+
+	/* A photo isn't as tall as a phone video, so it takes the full width, as the photos below it do. */
+	.aiwm-cs-single .aiwm-cs-clip--photo {
+		max-width: none;
+	}
+
+	.aiwm-cs-single .aiwm-cs-frame--photo {
+		aspect-ratio: 4 / 3;
 	}
 }

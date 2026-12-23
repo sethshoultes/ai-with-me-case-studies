@@ -233,4 +233,54 @@ class RestTest extends WP_UnitTestCase {
 		$this->assertSame( 404, $response->get_status() );
 		$this->assertSame( 'rest_no_route', $response->get_data()['code'] );
 	}
+
+	private function preview( array $attrs, string $title = '' ): WP_REST_Response {
+		$request = new WP_REST_Request( 'POST', '/ai-with-me-case-studies/v1/preview' );
+		$request->set_header( 'Content-Type', 'application/json' );
+		$request->set_body(
+			wp_json_encode(
+				array(
+					'attributes' => (object) $attrs,
+					'title'      => $title,
+				)
+			)
+		);
+		return rest_get_server()->dispatch( $request );
+	}
+
+	public function test_the_preview_is_the_card_and_the_page_for_a_writer_only(): void {
+		$attrs = array(
+			'video'   => array( 'url' => 'https://youtu.be/AbCdEfGhIjK' ),
+			'problem' => 'A <b>bang</b>.',
+		);
+		$this->assertSame( 401, $this->preview( $attrs )->get_status() );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		$this->assertSame( 403, $this->preview( $attrs )->get_status() );
+
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'contributor' ) ) );
+		$posts    = wp_count_posts()->draft;
+		$response = $this->preview( $attrs, 'Why <script>alert(1)</script>did it bang?' );
+		$this->assertSame( 200, $response->get_status() );
+		$data = $response->get_data();
+		$this->assertStringContainsString( 'did it bang?</a></h3>', $data['card'] );
+		$this->assertStringContainsString( 'aiwm-cs-single', $data['page'] );
+		foreach ( $data as $html ) {
+			$this->assertStringContainsString( 'A &lt;b&gt;bang&lt;/b&gt;.', $html );
+			$this->assertStringNotContainsString( '<script', $html );
+		}
+		$this->assertSame( $posts, wp_count_posts()->draft, 'nothing is saved' );
+	}
+
+	public function test_the_preview_is_empty_with_nothing_to_show(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		foreach ( array( array( 'problem' => 'Words only.' ), array( 'video' => 'x' ), array( 'photos' => array( 'ids' => array( 999999 ) ) ) ) as $attrs ) {
+			$this->assertSame(
+				array(
+					'card' => '',
+					'page' => '',
+				),
+				$this->preview( $attrs )->get_data()
+			);
+		}
+	}
 }

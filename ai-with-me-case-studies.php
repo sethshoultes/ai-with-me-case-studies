@@ -3,7 +3,7 @@
  * Plugin Name:       AI With Me Case Studies
  * Plugin URI:        https://ai-with-me.com
  * Description:       Lets AI apps draft video case-study blog posts in one template. An add-on for AI With Me.
- * Version:           0.4.1
+ * Version:           0.5.0
  * Requires at least: 6.9
  * Requires PHP:      8.1
  * Requires Plugins:  ai-with-me
@@ -34,8 +34,10 @@ if ( version_compare( PHP_VERSION, '8.1', '<' ) ) {
 
 define( 'AIWM_CASE_STUDIES_FILE', __FILE__ );
 
+require_once __DIR__ . '/src/Photos.php';
 require_once __DIR__ . '/src/Video.php';
 require_once __DIR__ . '/src/Block.php';
+require_once __DIR__ . '/src/Editor.php';
 require_once __DIR__ . '/src/Location.php';
 require_once __DIR__ . '/src/Related.php';
 require_once __DIR__ . '/src/Cards.php';
