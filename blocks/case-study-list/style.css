@@ -67,8 +67,12 @@
 	text-transform: uppercase;
 }
 
-.aiwm-cs-card-title {
+/* Named with its card, to outweigh a theme's own space above headings. */
+.aiwm-cs-card .aiwm-cs-card-title {
 	margin: 0 0 12px;
+}
+
+.aiwm-cs-card-title {
 	font-size: var(--wp--preset--font-size--large, 1.25rem);
 	line-height: 1.25;
 }
