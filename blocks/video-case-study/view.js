@@ -28,6 +28,10 @@
 			el = document.createElement( 'iframe' );
 			el.src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1';
 			el.allow = 'autoplay; encrypted-media; picture-in-picture';
+			// YouTube refuses a player that does not say which site it is on (its Error 153), and a site whose own
+			// Referrer-Policy is same-origin or no-referrer sends nothing. This one request sends the site's origin only.
+			el.referrerPolicy = 'strict-origin-when-cross-origin';
+			el.setAttribute( 'referrerpolicy', 'strict-origin-when-cross-origin' );
 			el.allowFullscreen = true;
 			el.title = title;
 			return el;

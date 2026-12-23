@@ -306,7 +306,8 @@
 			a.poster ? remove( __( 'Remove the picture shown before it plays', 'ai-with-me-case-studies' ), function () {
 				set( { poster: undefined } );
 				home.go();
-			} ) : null
+			} ) : null,
+			a.poster || ! youtubeId( a.video.url || '' ) ? null : el( 'p', { className: 'aiwm-cs-form-hint' }, __( 'With none chosen, the video\'s own picture is copied from YouTube to your Media Library when you save.', 'ai-with-me-case-studies' ) )
 		);
 	}
 

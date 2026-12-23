@@ -26,7 +26,7 @@ final class Video {
 
 	private const YOUTUBE_HOSTS = array( 'youtube.com', 'www.youtube.com', 'm.youtube.com' );
 
-	private const YOUTUBE_ID = '/^[A-Za-z0-9_-]{11}$/';
+	private const YOUTUBE_ID = '/^[A-Za-z0-9_-]{11}$/D';
 
 	/**
 	 * What a block's `video` attribute shows, or null when it may show nothing.

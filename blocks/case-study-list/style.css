@@ -183,8 +183,8 @@
  * screen's (the script sets aiwm-cs-stack--row from 640px of list, so a theme with a sidebar gets the layout that fits):
  * - under 640px the cards stack, the open one whole and each closed one compact (a small cover beside the city and
  *   the question); opening one opens it in place and closes the other;
- * - from 640px they sit in one row: the open card wide on the left, each closed card a narrow column on the right
- *   with its cover and its title under it, the text never turned. The row keeps the height the script measured
+ * - from 640px they sit in one row, each card in its own place: the open card wide and each closed card a narrow
+ *   column with its cover and its title under it, the text never turned; opening a column widens it where it sits. The row keeps the height the script measured
  *   (--aiwm-cs-row-height), so it does not jump when another card opens.
  * The open card keeps the cards' look: its cover beside its text once the card is 400px wide.
  */
@@ -266,16 +266,30 @@
 	align-items: stretch;
 	gap: var(--aiwm-cs-row-gap);
 	min-height: var(--aiwm-cs-row-height, auto);
+	height: var(--aiwm-cs-row-height, auto); /* Held, so nothing below the row moves while a card changes. */
 }
 
 .aiwm-cs-list--cards .aiwm-cs-stack--row > li {
 	flex: 0 0 var(--aiwm-cs-narrow);
 	min-width: 0;
-	transition: flex-basis 0.25s ease;
+	transition: flex-basis 1.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .aiwm-cs-list--cards .aiwm-cs-stack--row > li.is-open {
 	flex-basis: calc(100% - var(--aiwm-cs-others, 2) * (var(--aiwm-cs-narrow) + var(--aiwm-cs-row-gap)));
+}
+
+/* A closing card narrows at once, in its open layout, while its words and picture fade out (stack.js's is-leaving). */
+.aiwm-cs-list--cards .aiwm-cs-stack--row > li.is-open.is-leaving {
+	flex-basis: var(--aiwm-cs-narrow);
+}
+
+/*
+ * A card never lays its text out narrower than it will read: the open card's text keeps its width and the card clips
+ * what does not fit yet, so a card that is still narrow never wraps tall and the row never grows.
+ */
+.aiwm-cs-list--cards .aiwm-cs-stack--row > li .aiwm-cs-card {
+	overflow: hidden;
 }
 
 /* While the script measures the row or sets a card's starting width: nothing animates. */
@@ -289,7 +303,7 @@
  * about two fifths of the card (about 200px of a 715px list).
  */
 .aiwm-cs-list--cards .aiwm-cs-stack--row > li.is-open .aiwm-cs-card {
-	grid-template-columns: minmax(0, clamp(150px, 40cqi, 240px)) minmax(0, 1fr);
+	grid-template-columns: minmax(0, clamp(150px, 40cqi, 240px)) minmax(16rem, 1fr);
 	align-items: center;
 	align-content: center;
 }
@@ -304,10 +318,62 @@
 
 .aiwm-cs-list--cards .aiwm-cs-stack--row > li:not(.is-open) .aiwm-cs-clip {
 	grid-row: 2;
+	justify-self: center;
+	width: 100%;
+	max-width: calc(var(--aiwm-cs-narrow) - 16px);
+}
+
+/*
+ * Only the two cards that change cross-fade (stack.js's passing classes) while their widths ease: the closing card's words and picture fade
+ *  out (0.6 s), the opening card's fade in as it widens, and the closing card's cover and title fade in at the
+ * column's size. Three names, so each fade runs again each time a card changes state. None with reduced motion.
+ */
+@keyframes aiwm-cs-fade-out {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes aiwm-cs-fade-in {
+	from {
+		opacity: 0.15;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+@keyframes aiwm-cs-column-in {
+	from {
+		opacity: 0;
+	}
+
+	to {
+		opacity: 1;
+	}
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--row > li.is-open.is-leaving .aiwm-cs-card > * {
+	animation: aiwm-cs-fade-out 0.6s ease-in-out both;
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--row > li.is-open.is-entering .aiwm-cs-card > * {
+	animation: aiwm-cs-fade-in 1.2s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.aiwm-cs-list--cards .aiwm-cs-stack--row > li.is-settling:not(.is-open) .aiwm-cs-card > * {
+	animation: aiwm-cs-column-in 0.7s ease-in-out both;
 }
 
 .aiwm-cs-list--cards .aiwm-cs-stack--row > li:not(.is-open) .aiwm-cs-card-body {
 	grid-row: 3;
+	justify-self: center;
+	max-width: calc(var(--aiwm-cs-narrow) - 16px);
 }
 
 .aiwm-cs-list--cards .aiwm-cs-stack--row > li:not(.is-open) .aiwm-cs-eyebrow {
@@ -335,5 +401,12 @@
 	.aiwm-cs-list--cards .aiwm-cs-stack--live > li:not(.is-open) .aiwm-cs-card,
 	.aiwm-cs-list--cards .aiwm-cs-stack--row > li {
 		transition: none;
+	}
+
+	/* The same selectors as the fades, so these win: a less specific one would leave them running. */
+	.aiwm-cs-list--cards .aiwm-cs-stack--row > li.is-open.is-leaving .aiwm-cs-card > *,
+	.aiwm-cs-list--cards .aiwm-cs-stack--row > li.is-open.is-entering .aiwm-cs-card > *,
+	.aiwm-cs-list--cards .aiwm-cs-stack--row > li.is-settling:not(.is-open) .aiwm-cs-card > * {
+		animation: none;
 	}
 }

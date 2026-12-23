@@ -53,6 +53,7 @@ class VideoTest extends WP_UnitTestCase {
 			'https://www.youtube.com/watch?v[]=AbCdEfGhIjK',
 			'https://www.youtube.com/shorts/AbCdEfGhIjK/extra',
 			'https://youtu.be/',
+			'https://www.youtube.com/watch?v=AbCdEfGhIjK%0A', // A line break after the id.
 			'https://evil.example/watch?v=AbCdEfGhIjK',
 			'https://www.youtube.com.evil.example/watch?v=AbCdEfGhIjK',
 			'https://user:pass@www.youtube.com/watch?v=AbCdEfGhIjK',

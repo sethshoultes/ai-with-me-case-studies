@@ -93,15 +93,15 @@ final class VideoSchema {
 	}
 
 	/**
-	 * The poster's URL when it is an image in the Media Library, else YouTube's own still for a YouTube video, else ''.
+	 * The URL of the picture in the Media Library (the poster, or the still saved from YouTube), else YouTube's own still for a YouTube video, else ''.
 	 *
 	 * @param array|null $video A video Video::parse() accepted, or null.
 	 * @param array      $attrs The block's attributes, for the poster.
 	 */
 	private static function thumbnail( ?array $video, array $attrs ): string {
-		$poster = isset( $attrs['poster'] ) && is_int( $attrs['poster'] ) ? $attrs['poster'] : 0;
-		if ( $poster > 0 && 'trash' !== get_post_status( $poster ) && wp_attachment_is_image( $poster ) ) {
-			$url = wp_get_attachment_image_url( $poster, 'large' );
+		$picture = Block::picture( $attrs );
+		if ( $picture > 0 ) {
+			$url = wp_get_attachment_image_url( $picture, 'large' );
 			if ( is_string( $url ) && '' !== $url ) {
 				return $url;
 			}

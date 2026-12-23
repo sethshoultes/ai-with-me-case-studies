@@ -182,7 +182,7 @@ final class Block {
 	 */
 	public static function render( array $attrs, int $post_id = 0 ): string {
 		if ( ! self::single_mode( $attrs, $post_id ) ) {
-			return self::pane( $attrs );
+			return self::pane( $attrs, $post_id );
 		}
 		$html = self::single( $attrs, $post_id );
 		if ( '' !== $html ) {
@@ -214,7 +214,7 @@ final class Block {
 	 * when there is no video or photo to show. Escaped here; the render file and single_html() sanitise it again.
 	 */
 	public static function single( array $attrs, int $post_id ): string {
-		$pane = self::pane( $attrs );
+		$pane = self::pane( $attrs, $post_id );
 		if ( '' === $pane ) {
 			return '';
 		}
@@ -251,10 +251,11 @@ final class Block {
 		return wp_kses( self::single( $attrs, $post_id ), Cards::allowed_html() );
 	}
 
-	/** One related job: a real link to the post holding its poster or first photo if it has one (never YouTube), its location and its title. */
+	/** One related job: a real link to the post holding its picture() or first photo if it has one (never loaded from YouTube), its location and its title. */
 	private static function related_item( \WP_Post $post ): string {
 		$attrs    = self::attrs_of( $post ) ?? array();
-		$poster   = isset( $attrs['poster'] ) && is_int( $attrs['poster'] ) && Photos::is_image( $attrs['poster'] ) ? $attrs['poster'] : ( Photos::ids( $attrs )[0] ?? 0 );
+		$picture  = self::picture( $attrs );
+		$poster   = $picture > 0 ? $picture : ( Photos::ids( $attrs )[0] ?? 0 );
 		$image    = '';
 		$location = self::text( $attrs, 'location' );
 		if ( $poster > 0 ) {
@@ -280,8 +281,8 @@ final class Block {
 	 * parts, then the write-up and the photos. With no video that passes the rules the first photo leads, and with
 	 * neither it renders nothing; a field that fails its limit is left out with its heading. Never a `read_post` check: see Video::ANY_READER.
 	 */
-	private static function pane( array $attrs ): string {
-		$lead = self::lead( $attrs );
+	private static function pane( array $attrs, int $post_id = 0 ): string {
+		$lead = self::lead( $attrs, $post_id );
 		if ( '' === $lead ) {
 			return '';
 		}
@@ -324,10 +325,10 @@ final class Block {
 	}
 
 	/** What a page or a card opens with: the video's cover, else the first photo, else ''. */
-	public static function lead( array $attrs ): string {
+	public static function lead( array $attrs, int $post_id = 0 ): string {
 		$video = self::video( $attrs );
 		if ( null !== $video ) {
-			return '<figure class="aiwm-cs-clip"><div class="aiwm-cs-frame">' . self::cover( $video, $attrs ) . '</div></figure>';
+			return '<figure class="aiwm-cs-clip"><div class="aiwm-cs-frame">' . self::cover( $video, $attrs, $post_id ) . '</div></figure>';
 		}
 		$photos = Photos::ids( $attrs );
 		return array() === $photos ? ''
@@ -366,17 +367,33 @@ final class Block {
 	}
 
 	/**
-	 * The click-to-load cover: a real link to the video (so it leads somewhere with JavaScript off), holding the poster
-	 * image or a plain play card. view.js swaps it for the player on click; nothing loads from YouTube before that.
-	 *
-	 * @param array $video A video Video::parse() accepted.
-	 * @param array $attrs The block's attributes, for the poster.
+	 * The Media Library picture shown before a video plays: the poster the person chose, else the still saved from YouTube
+	 * (Stills), else the featured image of the post when it is given; 0 for none.
 	 */
-	public static function cover( array $video, array $attrs ): string {
+	public static function picture( array $attrs, int $post_id = 0 ): int {
+		$poster = isset( $attrs['poster'] ) && is_int( $attrs['poster'] ) ? $attrs['poster'] : 0;
+		foreach ( array( $poster, Stills::of( $attrs ), $post_id > 0 ? (int) get_post_thumbnail_id( $post_id ) : 0 ) as $id ) {
+			if ( $id > 0 && Photos::is_image( $id ) ) {
+				return $id;
+			}
+		}
+		return 0;
+	}
+
+	/**
+	 * The click-to-load cover: a real link to the video (so it leads somewhere with JavaScript off), holding its
+	 * picture() or a plain play card. view.js swaps it for the player on click; nothing loads from YouTube before that.
+	 *
+	 * @param array $video   A video Video::parse() accepted.
+	 * @param array $attrs   The block's attributes, for the picture.
+	 * @param int   $post_id The case study, for its featured image and its title; 0 when unknown.
+	 */
+	public static function cover( array $video, array $attrs, int $post_id = 0 ): string {
 		$href   = 'youtube' === $video['kind'] ? 'https://www.youtube.com/watch?v=' . $video['id'] : $video['url'];
 		$poster = '';
-		$id     = isset( $attrs['poster'] ) && is_int( $attrs['poster'] ) ? $attrs['poster'] : 0;
-		if ( $id > 0 && 'trash' !== get_post_status( $id ) && wp_attachment_is_image( $id ) ) {
+		$id     = self::picture( $attrs, $post_id );
+		if ( $id > 0 ) {
+			$large  = wp_get_attachment_image_src( $id, 'large' );
 			$poster = wp_get_attachment_image(
 				$id,
 				'large',
@@ -387,11 +404,19 @@ final class Block {
 					'loading'  => 'lazy',
 					'decoding' => 'async',
 				)
+				// The frame is tall, so a wide picture is scaled by its height. A browser chooses a copy by the frame's
+				// width alone and would stretch one far too small, so a wide picture offers only its large copy.
+				+ ( is_array( $large ) && $large[1] > $large[2] ? array( 'srcset' => $large[0] . ' 1x' ) : array() )
 			);
 		}
+		// Named, so the play links on a page of several case studies can be told apart by ear.
+		$title = $post_id > 0 ? self::display_title( $post_id ) : '';
+		$label = '' === $title ? __( 'Play the video', 'ai-with-me-case-studies' )
+			/* translators: %s: the title of the case study. */
+			: sprintf( __( 'Play the video: %s', 'ai-with-me-case-studies' ), $title );
 		return '<a class="aiwm-cs-play" href="' . esc_url( $href ) . '">' . $poster
 			. '<span class="aiwm-cs-play-icon" aria-hidden="true"></span>'
-			. '<span class="screen-reader-text">' . esc_html__( 'Play the video', 'ai-with-me-case-studies' ) . '</span></a>';
+			. '<span class="screen-reader-text">' . esc_html( $label ) . '</span></a>';
 	}
 
 	/** A text attribute trimmed, or '' when it is missing, not a string or over its limit. */
